@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D0F14" />
+  <title>Placar — Gestão de Jogos e Ranking</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header no-print">
+    <div class="header-brand">
+      <div class="brand-logo" aria-hidden="true">P</div>
+      <div>
+        <h1 class="brand-title">PLACAR</h1>
+        <span class="brand-subtitle" id="sessionStatusText">Cache ativo • Pronto</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-sm btn-ghost header-placar-btn" id="btnQuickPlacar" title="Ir para o Placar ao Vivo" hidden>
+        <span class="live-dot" id="liveDot"></span>
+        <span id="headerMatchScore">0×0</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-yellow-outline" id="btnDayToggle" title="Iniciar ou finalizar o dia de jogos">
+        Iniciar Dia
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="app-main">
+    <!-- TAB 1: PLACAR AO VIVO -->
+    <section id="tab-scoreboard" class="tab-panel active" aria-labelledby="nav-scoreboard">
+      <div class="panel-header no-print">
+        <div>
+          <h2>Placar ao Vivo</h2>
+          <p class="muted" id="tournamentModeBadge">Nenhum torneio ativo</p>
+        </div>
+        <div class="target-points-box">
+          <label for="inputTargetPoints">Pontos p/ vencer:</label>
+          <input type="number" id="inputTargetPoints" min="1" max="99" value="12" inputmode="numeric" />
+        </div>
+      </div>
+
+      <!-- Empty state when no match is active -->
+      <div id="noMatchState" class="card empty-card no-print">
+        <div class="empty-icon">🏆</div>
+        <h3>Nenhuma partida em andamento</h3>
+        <p class="muted">Marque os atletas presentes, sorteie as equipes e inicie os jogos para acompanhar o placar aqui.</p>
+        <div class="empty-actions" id="noMatchDefaultActions">
+          <button type="button" class="btn btn-yellow" data-goto="teams">Ir para Sorteio de Equipes</button>
+          <button type="button" class="btn btn-ghost" data-goto="athletes">Gerenciar Atletas</button>
+        </div>
+        <div class="empty-actions" id="noMatchReadyActions" hidden>
+          <button type="button" class="btn btn-yellow btn-lg" id="btnPlacarStartGames">▶ Iniciar Jogos</button>
+        </div>
+      </div>
+
+      <!-- Active Match Container -->
+      <div id="activeMatchState" class="no-print" hidden>
+        <!-- Match Info Banner -->
+        <div class="match-meta-bar">
+          <span class="badge badge-yellow" id="matchLabel">Partida #1</span>
+          <span class="badge badge-dark" id="matchRuleInfo">Meta: 12 pts</span>
+          <span class="badge badge-red" id="waitingReturnBadge" hidden>A Volta: --</span>
+          <button type="button" class="btn btn-xs btn-yellow-outline" id="btnEnterFullscreen" style="margin-left: auto;">
+            ⛶ Tela Cheia
+          </button>
+        </div>
+
+        <!-- Scoreboard Arena -->
+        <div class="scoreboard-grid">
+          <!-- Team A (Yellow) -->
+          <div class="team-score-card team-a">
+            <div class="team-score-header">
+              <div>
+                <span class="team-tag tag-yellow">EQUIPE A</span>
+                <h3 id="teamAName">Equipe 1</h3>
+                <span class="streak-pill" id="teamAStreak" hidden>🔥 1 vitória</span>
+              </div>
+              <div class="big-score score-yellow" id="teamAScore">0</div>
+            </div>
+            <div class="team-quick-controls">
+              <button type="button" class="btn btn-xs btn-ghost" id="btnTeamAMinus" aria-label="Remover 1 ponto da Equipe A">-1 pt time</button>
+              <button type="button" class="btn btn-xs btn-yellow-outline" id="btnTeamAPlus" aria-label="Adicionar 1 ponto à Equipe A">+1 pt time</button>
+            </div>
+            <div class="players-score-list" id="teamAPlayers"></div>
+          </div>
+
+          <div class="vs-divider">VS</div>
+
+          <!-- Team B (Red) -->
+          <div class="team-score-card team-b">
+            <div class="team-score-header">
+              <div>
+                <span class="team-tag tag-red">EQUIPE B</span>
+                <h3 id="teamBName">Equipe 2</h3>
+                <span class="streak-pill" id="teamBStreak" hidden>🔥 1 vitória</span>
+              </div>
+              <div class="big-score score-red" id="teamBScore">0</div>
+            </div>
+            <div class="team-quick-controls">
+              <button type="button" class="btn btn-xs btn-ghost" id="btnTeamBMinus" aria-label="Remover 1 ponto da Equipe B">-1 pt time</button>
+              <button type="button" class="btn btn-xs btn-red-outline" id="btnTeamBPlus" aria-label="Adicionar 1 ponto à Equipe B">+1 pt time</button>
+            </div>
+            <div class="players-score-list" id="teamBPlayers"></div>
+          </div>
+        </div>
+
+        <!-- Match Controls -->
+        <div class="match-actions-bar">
+          <button type="button" class="btn btn-ghost" id="btnUndoPoint">↩ Desfazer Último Ponto</button>
+          <button type="button" class="btn btn-yellow" id="btnFinishMatch">Finalizar Partida Agora</button>
+        </div>
+
+        <!-- Queue / Upcoming Matches -->
+        <div class="card queue-card">
+          <div class="card-header-row">
+            <h3 id="queueTitle">Próximos Jogos / Fila</h3>
+            <span class="muted" id="queueSubtitle"></span>
+          </div>
+          <div id="queueList" class="queue-list"></div>
+        </div>
+      </div>
+
+      <!-- Recent Matches History -->
+      <div class="card history-card no-print" id="matchHistoryCard" hidden>
+        <div class="card-header-row">
+          <h3>Partidas Finalizadas Hoje</h3>
+          <span class="badge badge-dark" id="finishedCountBadge">0</span>
+        </div>
+        <div id="matchHistoryList" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ATLETAS & PLANILHA -->
+    <section id="tab-athletes" class="tab-panel" aria-labelledby="nav-athletes" hidden>
+      <div class="panel-header no-print">
+        <div>
+          <h2>Atletas &amp; Planilha</h2>
+          <p class="muted">Cadastre uma vez, marque quem joga hoje e acompanhe os pontos.</p>
+        </div>
+        <div class="csv-actions">
+          <label class="btn btn-sm btn-ghost file-btn">
+            📥 Importar CSV
+            <input type="file" id="inputImportCsv" accept=".csv,text/csv" hidden />
+          </label>
+          <button type="button" class="btn btn-sm btn-yellow-outline" id="btnExportCsv">📤 Exportar Planilha (CSV)</button>
+        </div>
+      </div>
+
+      <!-- Add Athlete Form -->
+      <form id="formAddAthlete" class="card add-athlete-form no-print">
+        <input type="text" id="inputAthleteName" placeholder="Nome do atleta (ex: João Silva)" required maxlength="40" autocomplete="off" />
+        <button type="submit" class="btn btn-yellow">+ Cadastrar</button>
+      </form>
+
+      <!-- Selection Summary Bar -->
+      <div class="selection-bar card no-print">
+        <div>
+          <strong id="selectedCountText">0</strong> atletas marcados para jogar hoje
+        </div>
+        <div class="selection-bar-actions">
+          <button type="button" class="btn btn-xs btn-ghost" id="btnSelectAllAthletes">Marcar Todos</button>
+          <button type="button" class="btn btn-xs btn-ghost" id="btnClearAllAthletes">Desmarcar Todos</button>
+        </div>
+      </div>
+
+      <!-- Spreadsheet Table -->
+      <div class="card table-card no-print">
+        <div class="table-responsive">
+          <table class="data-table" id="athletesTable">
+            <thead>
+              <tr>
+                <th class="col-check">Hoje</th>
+                <th>Atleta</th>
+                <th class="num">Pts Hoje</th>
+                <th class="num">Pts Total</th>
+                <th class="num">Vitórias</th>
+                <th class="col-actions">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="athletesTableBody"></tbody>
+          </table>
+        </div>
+        <div id="athletesEmptyMsg" class="empty-inline" hidden>
+          Nenhum atleta cadastrado ainda. Adicione acima ou importe uma planilha CSV.
+        </div>
+      </div>
+
+      <div class="athletes-bottom-action no-print">
+        <button type="button" class="btn btn-yellow btn-lg" id="btnAthletesGoToTeams">🎲 Sortear Equipes</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: EQUIPES & SORTEIO -->
+    <section id="tab-teams" class="tab-panel" aria-labelledby="nav-teams" hidden>
+      <div class="panel-header no-print">
+        <div>
+          <h2>Equipes &amp; Sorteio</h2>
+          <p class="muted">Defina o tamanho das equipes, o modo de jogo e sorteie.</p>
+        </div>
+      </div>
+
+      <div class="card setup-card no-print">
+        <div class="setup-grid">
+          <div class="form-group">
+            <label for="selectTeamSize">Jogadores por equipe</label>
+            <select id="selectTeamSize">
+              <option value="2">Duplas (2 jogadores)</option>
+              <option value="3">Trios (3 jogadores)</option>
+              <option value="4">Quartetos (4 jogadores)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="selectGameMode">Modo dos jogos</label>
+            <select id="selectGameMode">
+              <option value="round_robin">Todos contra Todos</option>
+              <option value="king_volta">Rei da Quadra (com "A Volta" - 2 vitórias)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="inputDefaultTarget">Pontos por partida (padrão)</label>
+            <input type="number" id="inputDefaultTarget" min="1" max="99" value="12" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="setup-summary" id="drawPreviewInfo">
+          Atletas presentes: <strong>0</strong>
+        </div>
+
+        <div class="setup-actions">
+          <button type="button" class="btn btn-yellow btn-lg" id="btnDrawTeams">🎲 Sortear Equipes</button>
+        </div>
+      </div>
+
+      <!-- Drawn Teams Preview -->
+      <div id="drawnTeamsContainer" class="teams-grid no-print"></div>
+
+      <!-- Etapa 2: Botão Sortear Jogos abaixo das equipes sorteadas -->
+      <div id="teamsDrawGamesWrap" class="teams-bottom-start no-print" hidden>
+        <button type="button" class="btn btn-yellow btn-lg" id="btnDrawGames">📋 Sortear Jogos</button>
+      </div>
+
+      <!-- Etapa 3: Jogos sorteados + Botão Iniciar Jogos abaixo -->
+      <div id="drawnGamesCard" class="card no-print" hidden>
+        <div class="card-header-row">
+          <h3>📋 Jogos Sorteados</h3>
+          <span class="badge badge-yellow" id="drawnGamesCountBadge">0 jogos</span>
+        </div>
+        <div id="drawnGamesList" class="queue-list"></div>
+      </div>
+
+      <div id="teamsBottomStartWrap" class="teams-bottom-start no-print" hidden>
+        <button type="button" class="btn btn-red btn-lg" id="btnBottomStartTournament">▶ Iniciar Jogos</button>
+      </div>
+
+      <!-- Reserves if odd count -->
+      <div id="reservesCard" class="card reserves-card no-print" hidden>
+        <h4>Atletas na Reserva / Fora do Sorteio</h4>
+        <p class="muted" id="reservesListText"></p>
+      </div>
+    </section>
+
+    <!-- TAB 4: RANKING & PDF -->
+    <section id="tab-ranking" class="tab-panel" aria-labelledby="nav-ranking">
+      <div class="panel-header no-print">
+        <div>
+          <h2>Ranking &amp; Relatório</h2>
+          <p class="muted">Classificação das equipes e pontuação individual.</p>
+        </div>
+        <div class="ranking-actions">
+          <button type="button" class="btn btn-yellow" id="btnExportPdf">📄 Exportar Ranking em PDF</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnBackupJson">💾 Backup JSON</button>
+          <label class="btn btn-sm btn-ghost file-btn">
+            📂 Restaurar JSON
+            <input type="file" id="inputRestoreJson" accept=".json,application/json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <!-- Print-only Header -->
+      <div class="print-only print-header">
+        <h1>PLACAR — Relatório Oficial de Ranking</h1>
+        <p id="printMetaDate"></p>
+      </div>
+
+      <!-- Team Ranking -->
+      <div class="card table-card">
+        <div class="card-header-row">
+          <h3>🏆 Rank das Equipes</h3>
+          <span class="muted" id="rankingModeText"></span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table" id="teamRankingTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Equipe</th>
+                <th class="num">J</th>
+                <th class="num">V</th>
+                <th class="num">D</th>
+                <th class="num">PF</th>
+                <th class="num">PS</th>
+                <th class="num">Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="teamRankingBody"></tbody>
+          </table>
+        </div>
+        <div id="teamRankingEmpty" class="empty-inline" hidden>
+          Nenhuma equipe formada ainda.
+        </div>
+      </div>
+
+      <!-- Individual Ranking -->
+      <div class="card table-card">
+        <div class="card-header-row">
+          <h3>⭐ Pontuação Individual (Hoje)</h3>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table" id="playerRankingTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Atleta</th>
+                <th class="num">Pontos Hoje</th>
+                <th class="num">Vitórias Hoje</th>
+                <th class="num">Pontos Acumulados</th>
+              </tr>
+            </thead>
+            <tbody id="playerRankingBody"></tbody>
+          </table>
+        </div>
+        <div id="playerRankingEmpty" class="empty-inline" hidden>
+          Nenhum ponto registrado hoje.
+        </div>
+      </div>
+
+      <!-- Print-only Match Log -->
+      <div class="card table-card print-only" id="printMatchesCard">
+        <h3>📋 Resumo das Partidas</h3>
+        <div id="printMatchesList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav no-print" aria-label="Navegação principal">
+    <button type="button" class="nav-btn active" id="nav-scoreboard" data-tab="scoreboard">
+      <span class="nav-icon">🏐</span>
+      <span class="nav-label">Placar</span>
+      <span class="nav-badge" id="navLiveBadge" hidden>0×0</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-athletes" data-tab="athletes">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">Atletas</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-teams" data-tab="teams">
+      <span class="nav-icon">🎲</span>
+      <span class="nav-label">Equipes</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-ranking" data-tab="ranking">
+      <span class="nav-icon">🏆</span>
+      <span class="nav-label">Ranking</span>
+    </button>
+  </nav>
+
+  <!-- Match Finished Modal -->
+  <div id="matchResultModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge" id="modalWinnerTag">VITÓRIA!</div>
+      <h2 id="modalWinnerTitle">Equipe 1 venceu!</h2>
+      <p class="modal-score" id="modalFinalScore">12 × 8</p>
+      <p class="muted" id="modalNextInfo"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-yellow btn-lg" id="btnModalNextMatch">Próxima Partida ▶</button>
+        <button type="button" class="btn btn-ghost" id="btnModalViewRanking">Ver Ranking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (sem alert/confirm nativo) -->
+  <div id="confirmModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge" id="confirmModalBadge">CONFIRMAR</div>
+      <h3 id="confirmModalTitle">Confirmar ação</h3>
+      <p class="muted" id="confirmModalMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-red btn-lg" id="btnConfirmOk">Confirmar</button>
+        <button type="button" class="btn btn-ghost" id="btnConfirmCancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Court Scoreboard (Tela Separada) -->
+  <div id="fullscreenScoreboard" class="fs-overlay no-print" hidden>
+    <div class="fs-stage" id="fsStage">
+      <div class="fs-topbar">
+        <div class="fs-meta">
+          <span class="badge badge-yellow" id="fsMatchLabel">Partida #1</span>
+          <span class="badge badge-dark" id="fsRuleInfo">Meta: 12 pts</span>
+        </div>
+        <div class="fs-top-actions">
+          <button type="button" class="btn btn-xs btn-ghost" id="btnFsUndo">↩ Desfazer</button>
+          <button type="button" class="btn btn-xs btn-yellow-outline" id="btnFsRotate">↻ Girar</button>
+          <button type="button" class="btn btn-xs btn-outline-danger" id="btnFsExit">✕ Sair</button>
+        </div>
+      </div>
+
+      <div class="fs-arena">
+        <div class="fs-team fs-team-a">
+          <div class="fs-team-head">
+            <span class="team-tag tag-yellow">EQUIPE A</span>
+            <h3 id="fsTeamAName">Equipe 1</h3>
+          </div>
+          <div class="fs-big-score score-yellow" id="fsTeamAScore">0</div>
+          <div class="fs-team-btns">
+            <button type="button" class="btn btn-sm btn-ghost" id="fsBtnTeamAMinus">-1</button>
+            <button type="button" class="btn btn-lg btn-yellow" id="fsBtnTeamAPlus">+1 EQUIPE A</button>
+          </div>
+          <div class="fs-players-list" id="fsTeamAPlayers"></div>
+        </div>
+
+        <div class="fs-team fs-team-b">
+          <div class="fs-team-head">
+            <span class="team-tag tag-red">EQUIPE B</span>
+            <h3 id="fsTeamBName">Equipe 2</h3>
+          </div>
+          <div class="fs-big-score score-red" id="fsTeamBScore">0</div>
+          <div class="fs-team-btns">
+            <button type="button" class="btn btn-sm btn-ghost" id="fsBtnTeamBMinus">-1</button>
+            <button type="button" class="btn btn-lg btn-red" id="fsBtnTeamBPlus">+1 EQUIPE B</button>
+          </div>
+          <div class="fs-players-list" id="fsTeamBPlayers"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Second Countdown Overlay -->
+  <div id="countdownOverlay" class="countdown-overlay no-print" hidden>
+    <div class="countdown-number" id="countdownNumber">3</div>
+    <p class="countdown-label">Preparar para o jogo...</p>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+
+  <!-- Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/athletes.js"></script>
+  <script src="js/teams.js"></script>
+  <script src="js/tournament.js"></script>
+  <script src="js/scoreboard.js"></script>
+  <script src="js/ranking.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
