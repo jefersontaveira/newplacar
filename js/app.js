@@ -165,6 +165,8 @@ window.PlacarApp = window.PlacarApp || {};
    */
   function playInteractionSound(kind = 'click') {
     try {
+      const state = getState();
+      if (state.settings && state.settings.soundEnabled === false) return;
       unlockIOSAudio();
       if (!audioCtx) return;
 
@@ -200,6 +202,30 @@ window.PlacarApp = window.PlacarApp || {};
       }
     } catch (_) {
       // Ignora caso áudio não seja suportado
+    }
+  }
+
+  function updateSoundToggleButton() {
+    const btn = document.getElementById('btnSoundToggle');
+    if (!btn) return;
+    const state = getState();
+    const enabled = state.settings?.soundEnabled !== false;
+    btn.textContent = enabled ? '🔊' : '🔇';
+    btn.title = enabled ? 'Som ativado (clique para silenciar)' : 'Som desativado (clique para ativar)';
+    btn.style.opacity = enabled ? '1' : '0.6';
+  }
+
+  function toggleSound() {
+    const state = getState();
+    const currentlyEnabled = state.settings?.soundEnabled !== false;
+    state.settings.soundEnabled = !currentlyEnabled;
+    saveState();
+    updateSoundToggleButton();
+    if (state.settings.soundEnabled) {
+      playInteractionSound('click');
+      showToast('Som dos cliques ativado.');
+    } else {
+      showToast('Som dos cliques desativado.');
     }
   }
 
@@ -266,10 +292,12 @@ window.PlacarApp = window.PlacarApp || {};
     });
 
     document.getElementById('btnDayToggle')?.addEventListener('click', toggleDay);
+    document.getElementById('btnSoundToggle')?.addEventListener('click', toggleSound);
 
     const savedTab = getState().activeTab || 'scoreboard';
     navigateTo(savedTab, true);
     updateDayToggleButton();
+    updateSoundToggleButton();
     checkAutoFinalizeDay();
     setInterval(checkAutoFinalizeDay, 60 * 1000);
     document.addEventListener('visibilitychange', () => {

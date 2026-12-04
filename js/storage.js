@@ -21,7 +21,8 @@ window.PlacarApp = window.PlacarApp || {};
       settings: {
         teamSize: 2,
         gameMode: 'round_robin', // 'round_robin' | 'king_volta'
-        defaultTargetPoints: 12
+        defaultTargetPoints: 12,
+        soundEnabled: true
       },
       teams: [],
       reserves: [],
