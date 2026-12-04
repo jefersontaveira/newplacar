@@ -107,12 +107,17 @@ window.PlacarApp = window.PlacarApp || {};
    */
   function setAllSelected(selected) {
     const state = getState();
+    if (!state.athletes || state.athletes.length === 0) {
+      showToast('Nenhum atleta cadastrado para marcar.');
+      return;
+    }
     state.athletes.forEach((a) => {
-      a.selectedToday = selected;
+      a.selectedToday = Boolean(selected);
     });
     saveState();
     render();
     if (App.Teams) App.Teams.renderSetupSummary();
+    showToast(selected ? 'Todos os atletas marcados para hoje!' : 'Todos os atletas desmarcados!');
   }
 
   /**
