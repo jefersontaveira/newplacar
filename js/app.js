@@ -76,7 +76,7 @@ window.PlacarApp = window.PlacarApp || {};
    * Navega para uma aba específica sem perder o estado da partida em andamento.
    * @param {'scoreboard'|'athletes'|'teams'|'ranking'} tabName
    */
-  function navigateTo(tabName) {
+  function navigateTo(tabName, skipSave = false) {
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       const isTarget = panel.id === `tab-${tabName}`;
       panel.classList.toggle('active', isTarget);
@@ -86,6 +86,12 @@ window.PlacarApp = window.PlacarApp || {};
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === tabName);
     });
+
+    const state = getState();
+    if (state && state.activeTab !== tabName) {
+      state.activeTab = tabName;
+      if (!skipSave) saveState();
+    }
 
     if (tabName === 'ranking' && App.Ranking) {
       App.Ranking.render();
@@ -133,6 +139,8 @@ window.PlacarApp = window.PlacarApp || {};
 
     document.getElementById('btnDayToggle')?.addEventListener('click', toggleDay);
 
+    const savedTab = getState().activeTab || 'scoreboard';
+    navigateTo(savedTab, true);
     updateDayToggleButton();
     saveState();
   }
