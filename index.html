@@ -39,8 +39,10 @@
         </div>
         <div class="target-points-box">
           <label for="inputTargetPoints">Pontos p/ vencer:</label>
-          <input type="number" id="inputTargetPoints" min="1" max="99" value="12" inputmode="numeric" />
-          <button type="button" class="btn btn-xs btn-yellow" id="btnConfirmTargetPoints">Confirmar</button>
+          <div class="target-points-controls">
+            <input type="number" id="inputTargetPoints" min="1" max="99" value="12" inputmode="numeric" />
+            <button type="button" class="btn btn-xs btn-yellow" id="btnConfirmTargetPoints" aria-label="Confirmar meta de pontos" title="Confirmar">✓</button>
+          </div>
         </div>
       </div>
 

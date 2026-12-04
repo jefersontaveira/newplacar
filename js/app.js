@@ -8,6 +8,46 @@ window.PlacarApp = window.PlacarApp || {};
 (function (App) {
   const { loadState, getState, saveState, createDefaultState, showToast, showConfirmModal } = App.Storage;
 
+  const AUTO_FINISH_MS = 20 * 60 * 60 * 1000; // 20 horas
+
+  /**
+   * Executa a finalização do dia, zerando equipes e jogos de hoje e mantendo atletas/totais.
+   * @param {string} toastMsg
+   */
+  function finalizeDaySession(toastMsg = 'Dia finalizado! Equipes e jogos zerados.') {
+    const state = getState();
+    const fresh = createDefaultState();
+    fresh.dayActive = false;
+    fresh.dayStartedAt = null;
+    fresh.activeTab = state.activeTab || 'athletes';
+    fresh.athletes = state.athletes.map((a) => ({
+      ...a,
+      pointsToday: 0,
+      winsToday: 0
+    }));
+    fresh.settings = { ...state.settings };
+
+    App.Storage.setState(fresh);
+    App.Athletes.render();
+    App.Teams.renderTeams();
+    App.Teams.renderSetupSummary();
+    App.Scoreboard.render();
+    App.Ranking.render();
+    updateDayToggleButton();
+    navigateTo('athletes');
+    showToast(toastMsg);
+  }
+
+  /**
+   * Verifica se o dia está ativo há 20 horas ou mais e finaliza automaticamente.
+   */
+  function checkAutoFinalizeDay() {
+    const state = getState();
+    if (state.dayActive && state.dayStartedAt && Date.now() - state.dayStartedAt >= AUTO_FINISH_MS) {
+      finalizeDaySession('Dia finalizado automaticamente após 20 horas.');
+    }
+  }
+
   /**
    * Atualiza o texto e estilo do botão Iniciar Dia / Finalizar Dia.
    */
@@ -19,6 +59,7 @@ window.PlacarApp = window.PlacarApp || {};
 
     if (isActive && !state.dayActive) {
       state.dayActive = true;
+      if (!state.dayStartedAt) state.dayStartedAt = Date.now();
       saveState();
     }
 
@@ -38,6 +79,7 @@ window.PlacarApp = window.PlacarApp || {};
     const state = getState();
     if (!state.dayActive) {
       state.dayActive = true;
+      state.dayStartedAt = Date.now();
       saveState();
       updateDayToggleButton();
       showToast('Dia iniciado! Marque os atletas e sorteie as equipes.');
@@ -49,26 +91,7 @@ window.PlacarApp = window.PlacarApp || {};
       title: 'Finalizar o dia?',
       message: 'Isso zera as equipes, partidas e pontos de hoje, mantendo todos os atletas cadastrados.',
       okText: 'Finalizar Dia',
-      onConfirm: () => {
-        const fresh = createDefaultState();
-        fresh.dayActive = false;
-        fresh.athletes = state.athletes.map((a) => ({
-          ...a,
-          pointsToday: 0,
-          winsToday: 0
-        }));
-        fresh.settings = { ...state.settings };
-
-        App.Storage.setState(fresh);
-        App.Athletes.render();
-        App.Teams.renderTeams();
-        App.Teams.renderSetupSummary();
-        App.Scoreboard.render();
-        App.Ranking.render();
-        updateDayToggleButton();
-        navigateTo('athletes');
-        showToast('Dia finalizado! Equipes e jogos zerados.');
-      }
+      onConfirm: () => finalizeDaySession('Dia finalizado! Equipes e jogos zerados.')
     });
   }
 
@@ -110,12 +133,12 @@ window.PlacarApp = window.PlacarApp || {};
   }
 
   let audioCtx = null;
+  let audioUnlocked = false;
 
   /**
-   * Toca um som curto via Web Audio API a cada interação com botões.
-   * @param {'point'|'minus'|'click'} kind
+   * Desbloqueia o AudioContext no iOS Safari no primeiro toque na tela.
    */
-  function playInteractionSound(kind = 'click') {
+  function unlockIOSAudio() {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -123,6 +146,27 @@ window.PlacarApp = window.PlacarApp || {};
       if (audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
       }
+      if (!audioUnlocked) {
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+        audioUnlocked = true;
+      }
+    } catch (_) {
+      // Ignora caso áudio não seja suportado
+    }
+  }
+
+  /**
+   * Toca um som curto via Web Audio API a cada interação com botões.
+   * @param {'point'|'minus'|'click'} kind
+   */
+  function playInteractionSound(kind = 'click') {
+    try {
+      unlockIOSAudio();
+      if (!audioCtx) return;
 
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -134,25 +178,25 @@ window.PlacarApp = window.PlacarApp || {};
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(620, now);
         osc.frequency.exponentialRampToValueAtTime(920, now + 0.06);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
         osc.start(now);
-        osc.stop(now + 0.08);
+        osc.stop(now + 0.09);
       } else if (kind === 'minus') {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(420, now);
         osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
         osc.start(now);
-        osc.stop(now + 0.07);
+        osc.stop(now + 0.08);
       } else {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(520, now);
-        gain.gain.setValueAtTime(0.07, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
         osc.start(now);
-        osc.stop(now + 0.04);
+        osc.stop(now + 0.05);
       }
     } catch (_) {
       // Ignora caso áudio não seja suportado
@@ -160,6 +204,9 @@ window.PlacarApp = window.PlacarApp || {};
   }
 
   function setupButtonSounds() {
+    document.addEventListener('touchstart', unlockIOSAudio, { once: true, passive: true });
+    document.addEventListener('pointerdown', unlockIOSAudio, { once: true, passive: true });
+
     document.addEventListener('click', (e) => {
       const target = e.target.closest('button, .btn, .nav-btn, .btn-point, .file-btn, .check-toggle');
       if (!target || target.disabled) return;
@@ -223,6 +270,11 @@ window.PlacarApp = window.PlacarApp || {};
     const savedTab = getState().activeTab || 'scoreboard';
     navigateTo(savedTab, true);
     updateDayToggleButton();
+    checkAutoFinalizeDay();
+    setInterval(checkAutoFinalizeDay, 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkAutoFinalizeDay();
+    });
     saveState();
   }
 

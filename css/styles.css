@@ -222,8 +222,10 @@ h1, h2, h3, h4, p {
   background: var(--bg-elevated);
 }
 
-.btn:active {
-  transform: scale(0.97);
+.btn:active,
+.btn-point:active,
+.nav-btn:active {
+  transform: scale(1.04);
 }
 
 .btn:disabled {
@@ -363,8 +365,14 @@ select:focus {
   white-space: nowrap;
 }
 
-.target-points-box input {
-  width: 64px;
+.target-points-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.target-points-controls input {
+  width: 60px;
   min-height: 36px;
   text-align: center;
   font-weight: 800;
@@ -372,7 +380,11 @@ select:focus {
   padding: 4px 6px;
 }
 
-.target-points-box .btn {
+.target-points-controls .btn {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 1rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -568,6 +580,7 @@ select:focus {
   border-radius: var(--radius-sm);
   border: none;
   cursor: pointer;
+  transition: transform 0.12s ease;
 }
 
 .btn-point-minus {
@@ -659,9 +672,34 @@ select:focus {
 }
 
 .ranking-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+  width: 100%;
+}
+
+.ranking-actions #btnExportPdf {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.ranking-actions .btn {
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .ranking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .ranking-actions #btnExportPdf,
+  .ranking-actions .btn {
+    width: auto;
+  }
 }
 
 .athletes-bottom-action {
@@ -859,6 +897,7 @@ select:focus {
   cursor: pointer;
   font-weight: 700;
   font-size: 0.76rem;
+  transition: transform 0.18s ease, background-color 0.15s ease, box-shadow 0.18s ease;
 }
 
 .nav-btn .nav-icon {
@@ -869,15 +908,8 @@ select:focus {
   background: var(--yellow-soft);
   color: var(--yellow);
   border: 1px solid rgba(250, 204, 21, 0.35);
-}
-
-.nav-btn[data-tab="scoreboard"] {
-  border: 1px solid rgba(250, 204, 21, 0.25);
-}
-
-.nav-btn[data-tab="scoreboard"].active {
-  background: var(--yellow);
-  color: #0d0f14;
+  transform: translateY(-6px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 
 .nav-badge {

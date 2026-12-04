@@ -15,6 +15,7 @@ window.PlacarApp = window.PlacarApp || {};
   function createDefaultState() {
     return {
       dayActive: false,
+      dayStartedAt: null,
       activeTab: 'scoreboard',
       athletes: [],
       settings: {

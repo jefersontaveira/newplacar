@@ -139,10 +139,11 @@ window.PlacarApp = window.PlacarApp || {};
     state.currentMatch = null;
     state.tournament.active = false;
     state.tournament.gamesDrawn = false;
-    state.tournament.matches = [];
+    state.tournament.started = false;
     state.tournament.queue = [];
     state.tournament.waitingReturn = null;
     state.dayActive = true;
+    if (!state.dayStartedAt) state.dayStartedAt = Date.now();
 
     const shuffled = shuffle(selected);
     const numTeams = Math.ceil(shuffled.length / teamSize);

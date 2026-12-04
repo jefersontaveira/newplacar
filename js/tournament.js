@@ -54,13 +54,17 @@ window.PlacarApp = window.PlacarApp || {};
     const mode = state.settings.gameMode || 'round_robin';
     const targetPoints = parseInt(state.settings.defaultTargetPoints, 10) || 12;
 
+    // Mantém estatísticas acumuladas do dia nas equipes; apenas garante campos numéricos
     state.teams.forEach((t) => {
-      t.played = 0;
-      t.wins = 0;
-      t.losses = 0;
-      t.pointsFor = 0;
-      t.pointsAgainst = 0;
+      t.played = t.played || 0;
+      t.wins = t.wins || 0;
+      t.losses = t.losses || 0;
+      t.pointsFor = t.pointsFor || 0;
+      t.pointsAgainst = t.pointsAgainst || 0;
     });
+
+    const previousFinished = (state.tournament?.matches || []).filter((m) => m.status === 'finished');
+    const baseMatchNumber = previousFinished.length;
 
     const streaks = {};
     state.teams.forEach((t) => {
@@ -72,11 +76,11 @@ window.PlacarApp = window.PlacarApp || {};
       gamesDrawn: true,
       started: false,
       mode,
-      matches: [],
+      matches: [...previousFinished],
       queue: [],
       waitingReturn: null,
       streaks,
-      matchCounter: 1
+      matchCounter: baseMatchNumber + 1
     };
 
     if (mode === 'round_robin') {
@@ -93,22 +97,23 @@ window.PlacarApp = window.PlacarApp || {};
       }
       const shuffledPairs = App.Teams.shuffle(pairs);
       shuffledPairs.forEach((p, idx) => {
-        p.matchNumber = idx + 1;
+        p.matchNumber = baseMatchNumber + idx + 1;
       });
-      state.tournament.matches = shuffledPairs;
+      state.tournament.matches = [...previousFinished, ...shuffledPairs];
 
       const first = shuffledPairs[0];
       first.status = 'active';
-      state.currentMatch = buildCurrentMatch(first.teamAId, first.teamBId, 1, targetPoints);
+      state.currentMatch = buildCurrentMatch(first.teamAId, first.teamBId, first.matchNumber, targetPoints);
     } else {
       const shuffledIds = App.Teams.shuffle(state.teams.map((t) => t.id));
       const teamAId = shuffledIds[0];
       const teamBId = shuffledIds[1];
       state.tournament.queue = shuffledIds.slice(2);
-      state.currentMatch = buildCurrentMatch(teamAId, teamBId, 1, targetPoints);
+      state.currentMatch = buildCurrentMatch(teamAId, teamBId, baseMatchNumber + 1, targetPoints);
     }
 
     state.dayActive = true;
+    if (!state.dayStartedAt) state.dayStartedAt = Date.now();
     saveState();
     if (App.updateDayToggleButton) App.updateDayToggleButton();
     if (App.Teams) App.Teams.renderSetupSummary();
@@ -262,7 +267,9 @@ window.PlacarApp = window.PlacarApp || {};
         nextInfoText = `Próximo jogo (#${pending.matchNumber}): ${nA} × ${nB}`;
       } else {
         state.tournament.active = false;
-        nextInfoText = 'Todos os jogos de "Todos contra Todos" foram concluídos!';
+        state.tournament.gamesDrawn = false;
+        state.tournament.started = false;
+        nextInfoText = 'Rodada concluída! O ranking foi mantido e você pode sortear novos jogos ou finalizar o dia.';
       }
     } else {
       // Rei da Quadra com "A Volta"
