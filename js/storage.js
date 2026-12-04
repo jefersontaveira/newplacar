@@ -251,7 +251,7 @@ window.PlacarApp = window.PlacarApp || {};
    * Exibe um modal de confirmação interno (substitui confirm/alert nativos do navegador).
    * @param {{ title: string, message: string, okText?: string, badge?: string, onConfirm: Function }} opts
    */
-  function showConfirmModal({ title, message, okText = 'Confirmar', badge = 'CONFIRMAR', onConfirm }) {
+  function showConfirmModal({ title, message, okText = 'Confirmar', badge = 'CONFIRMAR', onConfirm, onCancel }) {
     const modal = document.getElementById('confirmModal');
     if (!modal) return;
     document.getElementById('confirmModalBadge').textContent = badge;
@@ -270,7 +270,10 @@ window.PlacarApp = window.PlacarApp || {};
       close();
       if (typeof onConfirm === 'function') onConfirm();
     };
-    btnCancel.onclick = close;
+    btnCancel.onclick = () => {
+      close();
+      if (typeof onCancel === 'function') onCancel();
+    };
 
     modal.hidden = false;
   }

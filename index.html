@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0D0F14" />
   <title>Placar — Gestão de Jogos e Ranking</title>
+  <link rel="icon" href="img/quadraup_logo.png" type="image/png" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/print.css" media="print" />
 </head>
@@ -12,11 +13,8 @@
   <!-- Header -->
   <header class="app-header no-print">
     <div class="header-brand">
-      <div class="brand-logo" aria-hidden="true">P</div>
-      <div>
-        <h1 class="brand-title">PLACAR</h1>
-        <span class="brand-subtitle" id="sessionStatusText">Cache ativo • Pronto</span>
-      </div>
+      <img src="img/quadraup_logo.png" alt="Logo QuadraUp" class="brand-logo-img" />
+      <h1 class="brand-title">PLACAR</h1>
     </div>
 
     <div class="header-actions">
@@ -42,6 +40,7 @@
         <div class="target-points-box">
           <label for="inputTargetPoints">Pontos p/ vencer:</label>
           <input type="number" id="inputTargetPoints" min="1" max="99" value="12" inputmode="numeric" />
+          <button type="button" class="btn btn-xs btn-yellow" id="btnConfirmTargetPoints">Confirmar</button>
         </div>
       </div>
 

@@ -109,8 +109,89 @@ window.PlacarApp = window.PlacarApp || {};
     toggleDay();
   }
 
+  let audioCtx = null;
+
+  /**
+   * Toca um som curto via Web Audio API a cada interação com botões.
+   * @param {'point'|'minus'|'click'} kind
+   */
+  function playInteractionSound(kind = 'click') {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (kind === 'point') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (kind === 'minus') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+    } catch (_) {
+      // Ignora caso áudio não seja suportado
+    }
+  }
+
+  function setupButtonSounds() {
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, .btn, .nav-btn, .btn-point, .file-btn, .check-toggle');
+      if (!target || target.disabled) return;
+
+      if (
+        target.classList.contains('btn-point-plus-a') ||
+        target.classList.contains('btn-point-plus-b') ||
+        target.id === 'btnTeamAPlus' ||
+        target.id === 'btnTeamBPlus' ||
+        target.id === 'fsBtnTeamAPlus' ||
+        target.id === 'fsBtnTeamBPlus'
+      ) {
+        playInteractionSound('point');
+      } else if (
+        target.classList.contains('btn-point-minus') ||
+        target.id === 'btnTeamAMinus' ||
+        target.id === 'btnTeamBMinus' ||
+        target.id === 'fsBtnTeamAMinus' ||
+        target.id === 'fsBtnTeamBMinus' ||
+        target.id === 'btnUndoPoint' ||
+        target.id === 'btnFsUndo'
+      ) {
+        playInteractionSound('minus');
+      } else {
+        playInteractionSound('click');
+      }
+    });
+  }
+
   function init() {
     loadState();
+    setupButtonSounds();
 
     // Inicializa módulos
     App.Athletes.init();

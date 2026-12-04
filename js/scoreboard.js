@@ -378,7 +378,7 @@ window.PlacarApp = window.PlacarApp || {};
     const teamB = state.teams.find((t) => t.id === match.teamBId);
 
     document.getElementById('matchLabel').textContent = `Partida #${match.matchNumber}`;
-    document.getElementById('matchRuleInfo').textContent = `Meta: ${match.targetPoints} pts (encerra automático)`;
+    document.getElementById('matchRuleInfo').textContent = `Meta: ${match.targetPoints} pts`;
 
     const waitingBadge = document.getElementById('waitingReturnBadge');
     if (waitingBadge) {
@@ -499,26 +499,67 @@ window.PlacarApp = window.PlacarApp || {};
     document.getElementById('btnFinishMatch')?.addEventListener('click', finishMatch);
 
     const targetInput = document.getElementById('inputTargetPoints');
-    if (targetInput) {
-      targetInput.addEventListener('change', (e) => {
-        const state = getState();
-        const val = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 12));
-        e.target.value = String(val);
+    const btnConfirmTarget = document.getElementById('btnConfirmTargetPoints');
 
-        if (state.currentMatch) {
-          state.currentMatch.targetPoints = val;
-          saveState();
-          // Se o placar atual já atingiu ou passou a nova meta, encerra automaticamente
-          if (state.currentMatch.scoreA >= val || state.currentMatch.scoreB >= val) {
-            finishMatch();
-            return;
+    function handleTargetPointsConfirm() {
+      if (!targetInput) return;
+      const state = getState();
+      const prevVal = state.currentMatch
+        ? state.currentMatch.targetPoints
+        : state.settings.defaultTargetPoints || 12;
+      const val = Math.max(1, Math.min(99, parseInt(targetInput.value, 10) || prevVal));
+      targetInput.value = String(val);
+
+      if (val === prevVal) {
+        showToast(`A meta já está em ${val} pontos.`);
+        return;
+      }
+
+      const willAutoFinish = Boolean(
+        state.currentMatch && (state.currentMatch.scoreA >= val || state.currentMatch.scoreB >= val)
+      );
+
+      App.Storage.showConfirmModal({
+        badge: 'META DE PONTOS',
+        title: `Alterar meta para ${val} pontos?`,
+        message: willAutoFinish
+          ? `O placar atual (${state.currentMatch.scoreA}×${state.currentMatch.scoreB}) já atingiu ${val} pontos. Ao confirmar, a partida será finalizada.`
+          : state.currentMatch
+            ? `A meta da partida atual passará de ${prevVal} para ${val} pontos.`
+            : `A meta padrão das partidas passará de ${prevVal} para ${val} pontos.`,
+        okText: 'Confirmar',
+        onConfirm: () => {
+          if (state.currentMatch) {
+            state.currentMatch.targetPoints = val;
+            saveState();
+            if (state.currentMatch.scoreA >= val || state.currentMatch.scoreB >= val) {
+              finishMatch();
+              return;
+            }
+            render();
+          } else {
+            state.settings.defaultTargetPoints = val;
+            const defInput = document.getElementById('inputDefaultTarget');
+            if (defInput) defInput.value = String(val);
+            saveState();
           }
-          render();
-        } else {
-          state.settings.defaultTargetPoints = val;
-          saveState();
+          showToast(`Meta definida para ${val} pontos.`);
+        },
+        onCancel: () => {
+          targetInput.value = String(prevVal);
         }
-        showToast(`Meta da partida definida para ${val} pontos.`);
+      });
+    }
+
+    if (btnConfirmTarget) {
+      btnConfirmTarget.addEventListener('click', handleTargetPointsConfirm);
+    }
+    if (targetInput) {
+      targetInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleTargetPointsConfirm();
+        }
       });
     }
 

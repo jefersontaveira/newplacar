@@ -78,30 +78,48 @@ h1, h2, h3, h4, p {
 
 .header-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
   min-width: 0;
 }
 
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--yellow), var(--red));
-  color: #0d0f14;
-  font-weight: 900;
-  font-size: 1.2rem;
-  display: grid;
-  place-items: center;
+.brand-logo-img {
+  height: 30px;
+  width: auto;
+  max-width: 110px;
+  border-radius: 6px;
+  object-fit: contain;
   flex-shrink: 0;
 }
 
+@media (max-width: 480px) {
+  .app-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .brand-logo-img {
+    height: 26px;
+    max-width: 90px;
+  }
+
+  .brand-title {
+    font-size: 0.68rem;
+  }
+
+  .header-actions .btn-sm {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+  }
+}
+
 .brand-title {
-  font-size: 1.1rem;
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   color: var(--yellow);
-  line-height: 1.15;
+  line-height: 1;
 }
 
 .brand-subtitle {
@@ -324,26 +342,39 @@ select:focus {
 .target-points-box {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .target-points-box {
+    width: auto;
+  }
 }
 
 .target-points-box label {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .target-points-box input {
-  width: 68px;
+  width: 64px;
   min-height: 36px;
   text-align: center;
   font-weight: 800;
   color: var(--yellow);
   padding: 4px 6px;
+}
+
+.target-points-box .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Empty State */
@@ -374,12 +405,23 @@ select:focus {
   color: var(--text-secondary);
 }
 
+#activeMatchState {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* Scoreboard */
 .match-meta-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
   align-items: center;
+  justify-content: space-between;
+}
+
+.match-meta-bar .badge {
+  white-space: nowrap;
 }
 
 .scoreboard-grid {
@@ -469,7 +511,7 @@ select:focus {
 
 .team-quick-controls {
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
 
 .team-quick-controls .btn {
@@ -514,7 +556,7 @@ select:focus {
 .player-score-btns {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
@@ -547,7 +589,8 @@ select:focus {
 .match-actions-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 14px;
+  margin: 4px 0;
 }
 
 .match-actions-bar .btn {
@@ -1219,7 +1262,7 @@ select:focus {
 
 .fs-team-btns {
   display: flex;
-  gap: 8px;
+  gap: 12px;
   flex-shrink: 0;
 }
 
