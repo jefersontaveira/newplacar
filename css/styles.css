@@ -1098,8 +1098,8 @@ select:focus {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px;
-  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  gap: 8px;
   background: var(--bg-body);
 }
 
@@ -1119,12 +1119,46 @@ select:focus {
   flex-shrink: 0;
 }
 
-.fs-meta,
+.fs-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
 .fs-top-actions {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.fs-top-actions .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .fs-stage:not(.fs-rotated) .fs-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .fs-stage:not(.fs-rotated) .fs-meta {
+    justify-content: space-between;
+  }
+
+  .fs-stage:not(.fs-rotated) .fs-top-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+
+  .fs-stage:not(.fs-rotated) .fs-top-actions .btn {
+    width: 100%;
+    padding: 6px 8px;
+  }
 }
 
 .fs-arena {
