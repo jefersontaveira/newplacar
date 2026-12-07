@@ -13,16 +13,40 @@ window.PlacarApp = window.PlacarApp || {};
    */
   function renderTeamRanking() {
     const state = getState();
+    const teamCard = document.getElementById('teamRankingCard');
+    const subtitleEl = document.getElementById('rankingSubtitle');
     const tbody = document.getElementById('teamRankingBody');
     const emptyEl = document.getElementById('teamRankingEmpty');
     const modeText = document.getElementById('rankingModeText');
-    if (!tbody) return;
+
+    const hasFinished = (state.tournament?.matches || []).some((m) => m.status === 'finished');
+    const activeMode =
+      state.tournament?.active || hasFinished
+        ? state.tournament.mode
+        : state.settings?.gameMode || 'round_robin';
+    const isShuffledMode = activeMode === 'shuffled_teams';
+
+    if (teamCard) {
+      teamCard.hidden = isShuffledMode;
+      teamCard.style.display = isShuffledMode ? 'none' : '';
+    }
+    if (subtitleEl) {
+      subtitleEl.textContent = isShuffledMode
+        ? 'Pontuação individual e vitórias individuais (Equipes Embaralhadas).'
+        : 'Classificação das equipes e pontuação individual.';
+    }
+
+    if (isShuffledMode || !tbody) return;
 
     tbody.innerHTML = '';
 
     if (modeText) {
-      modeText.textContent =
-        state.tournament.mode === 'round_robin' ? 'Todos contra Todos' : 'Rei da Quadra (A Volta)';
+      const modeLabels = {
+        round_robin: 'Todos contra Todos',
+        king_volta: 'Rei da Quadra (A Volta)',
+        shuffled_teams: 'Equipes Embaralhadas'
+      };
+      modeText.textContent = modeLabels[state.tournament.mode] || 'Todos contra Todos';
     }
 
     if (!state.teams || state.teams.length === 0) {
@@ -105,6 +129,49 @@ window.PlacarApp = window.PlacarApp || {};
   }
 
   /**
+   * Renderiza o resumo das partidas finalizadas hoje (na tela de Ranking e no PDF).
+   */
+  function renderMatchesSummary() {
+    const state = getState();
+    const printMatchesList = document.getElementById('printMatchesList');
+    const printMatchesCard = document.getElementById('printMatchesCard');
+    const countBadge = document.getElementById('printMatchesCountBadge');
+    if (!printMatchesList || !printMatchesCard) return;
+
+    const finished = (state.tournament.matches || []).filter((m) => m.status === 'finished');
+    if (countBadge) {
+      countBadge.textContent = `${finished.length} jogo(s)`;
+    }
+
+    if (finished.length === 0) {
+      printMatchesCard.hidden = true;
+      printMatchesList.innerHTML = '';
+      return;
+    }
+
+    printMatchesCard.hidden = false;
+    printMatchesList.innerHTML = [...finished]
+      .reverse()
+      .map((m) => {
+        const tA = m.teamAName || state.teams.find((t) => t.id === m.teamAId)?.name || 'Equipe A';
+        const tB = m.teamBName || state.teams.find((t) => t.id === m.teamBId)?.name || 'Equipe B';
+        const win = m.winnerName || state.teams.find((t) => t.id === m.winnerId)?.name || '';
+        return `
+          <div class="print-match-row">
+            <div class="print-match-info">
+              <span class="print-match-num">#${m.matchNumber}</span>
+              <span>${tA}</span>
+              <span class="print-match-score">${m.scoreA} × ${m.scoreB}</span>
+              <span>${tB}</span>
+            </div>
+            <span class="print-match-winner">${App.Icons.get('trophy')} ${win}</span>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  /**
    * Prepara e dispara a exportação em PDF via layout dedicado de impressão.
    */
   function exportPdf() {
@@ -112,34 +179,28 @@ window.PlacarApp = window.PlacarApp || {};
     const dateEl = document.getElementById('printMetaDate');
     if (dateEl) {
       const now = new Date();
-      dateEl.textContent = `Gerado em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} • Modo: ${state.tournament.mode === 'round_robin' ? 'Todos contra Todos' : 'Rei da Quadra (A Volta)'}`;
+      const hasFinished = (state.tournament?.matches || []).some((m) => m.status === 'finished');
+      const modeKey =
+        state.tournament?.active || hasFinished
+          ? state.tournament.mode
+          : state.settings?.gameMode || 'round_robin';
+      const modeLabels = {
+        round_robin: 'Todos contra Todos',
+        king_volta: 'Rei da Quadra (A Volta)',
+        shuffled_teams: 'Equipes Embaralhadas'
+      };
+      const modeLabel = modeLabels[modeKey] || 'Todos contra Todos';
+      dateEl.textContent = `Gerado em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} • Modo: ${modeLabel}`;
     }
 
-    const printMatchesList = document.getElementById('printMatchesList');
-    const printMatchesCard = document.getElementById('printMatchesCard');
-    if (printMatchesList && printMatchesCard) {
-      const finished = (state.tournament.matches || []).filter((m) => m.status === 'finished');
-      if (finished.length === 0) {
-        printMatchesCard.style.display = 'none';
-      } else {
-        printMatchesCard.style.display = 'block';
-        printMatchesList.innerHTML = finished
-          .map((m) => {
-            const tA = state.teams.find((t) => t.id === m.teamAId)?.name || 'Equipe A';
-            const tB = state.teams.find((t) => t.id === m.teamBId)?.name || 'Equipe B';
-            const win = state.teams.find((t) => t.id === m.winnerId)?.name || '';
-            return `<div class="print-match-row"><span>Partida #${m.matchNumber}: ${tA} ${m.scoreA} × ${m.scoreB} ${tB}</span><strong>Vencedor: ${win}</strong></div>`;
-          })
-          .join('');
-      }
-    }
-
+    renderMatchesSummary();
     window.print();
   }
 
   function render() {
     renderTeamRanking();
     renderPlayerRanking();
+    renderMatchesSummary();
   }
 
   function init() {
@@ -155,6 +216,7 @@ window.PlacarApp = window.PlacarApp || {};
         reader.onload = () => {
           try {
             restoreBackupJson(String(reader.result || ''));
+            if (App.updateDayToggleButton) App.updateDayToggleButton();
             App.Athletes.render();
             App.Teams.renderTeams();
             App.Teams.renderSetupSummary();

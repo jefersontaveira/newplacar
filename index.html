@@ -19,7 +19,7 @@
 
     <div class="header-actions">
       <button type="button" class="btn btn-sm btn-ghost" id="btnSoundToggle" aria-label="Ativar ou desativar som" title="Som dos cliques">
-        🔊
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </button>
       <button type="button" class="btn btn-sm btn-ghost header-placar-btn" id="btnQuickPlacar" title="Ir para o Placar ao Vivo" hidden>
         <span class="live-dot" id="liveDot"></span>
@@ -44,14 +44,18 @@
           <label for="inputTargetPoints">Pontos p/ vencer:</label>
           <div class="target-points-controls">
             <input type="number" id="inputTargetPoints" min="1" max="99" value="12" inputmode="numeric" />
-            <button type="button" class="btn btn-xs btn-yellow" id="btnConfirmTargetPoints" aria-label="Confirmar meta de pontos" title="Confirmar">✓</button>
+            <button type="button" class="btn btn-xs btn-yellow" id="btnConfirmTargetPoints" aria-label="Confirmar meta de pontos" title="Confirmar">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
           </div>
         </div>
       </div>
 
       <!-- Empty state when no match is active -->
       <div id="noMatchState" class="card empty-card no-print">
-        <div class="empty-icon">🏆</div>
+        <div class="empty-icon">
+          <svg class="ui-icon ui-icon-lg ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </div>
         <h3>Nenhuma partida em andamento</h3>
         <p class="muted">Marque os atletas presentes, sorteie as equipes e inicie os jogos para acompanhar o placar aqui.</p>
         <div class="empty-actions" id="noMatchDefaultActions">
@@ -59,7 +63,10 @@
           <button type="button" class="btn btn-ghost" data-goto="athletes">Gerenciar Atletas</button>
         </div>
         <div class="empty-actions" id="noMatchReadyActions" hidden>
-          <button type="button" class="btn btn-yellow btn-lg" id="btnPlacarStartGames">▶ Iniciar Jogos</button>
+          <button type="button" class="btn btn-yellow btn-lg" id="btnPlacarStartGames">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Iniciar Jogos
+          </button>
         </div>
       </div>
 
@@ -71,7 +78,8 @@
           <span class="badge badge-dark" id="matchRuleInfo">Meta: 12 pts</span>
           <span class="badge badge-red" id="waitingReturnBadge" hidden>A Volta: --</span>
           <button type="button" class="btn btn-xs btn-yellow-outline" id="btnEnterFullscreen" style="margin-left: auto;">
-            ⛶ Tela Cheia
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            Tela Cheia
           </button>
         </div>
 
@@ -83,7 +91,7 @@
               <div>
                 <span class="team-tag tag-yellow">EQUIPE A</span>
                 <h3 id="teamAName">Equipe 1</h3>
-                <span class="streak-pill" id="teamAStreak" hidden>🔥 1 vitória</span>
+                <span class="streak-pill" id="teamAStreak" hidden>1 vitória</span>
               </div>
               <div class="big-score score-yellow" id="teamAScore">0</div>
             </div>
@@ -102,7 +110,7 @@
               <div>
                 <span class="team-tag tag-red">EQUIPE B</span>
                 <h3 id="teamBName">Equipe 2</h3>
-                <span class="streak-pill" id="teamBStreak" hidden>🔥 1 vitória</span>
+                <span class="streak-pill" id="teamBStreak" hidden>1 vitória</span>
               </div>
               <div class="big-score score-red" id="teamBScore">0</div>
             </div>
@@ -116,7 +124,10 @@
 
         <!-- Match Controls -->
         <div class="match-actions-bar">
-          <button type="button" class="btn btn-ghost" id="btnUndoPoint">↩ Desfazer Último Ponto</button>
+          <button type="button" class="btn btn-ghost" id="btnUndoPoint">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            Desfazer Último Ponto
+          </button>
           <button type="button" class="btn btn-yellow" id="btnFinishMatch">Finalizar Partida Agora</button>
         </div>
 
@@ -149,10 +160,14 @@
         </div>
         <div class="csv-actions">
           <label class="btn btn-sm btn-ghost file-btn">
-            📥 Importar CSV
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Importar CSV
             <input type="file" id="inputImportCsv" accept=".csv,text/csv" hidden />
           </label>
-          <button type="button" class="btn btn-sm btn-yellow-outline" id="btnExportCsv">📤 Exportar Planilha (CSV)</button>
+          <button type="button" class="btn btn-sm btn-yellow-outline" id="btnExportCsv">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Exportar Planilha (CSV)
+          </button>
         </div>
       </div>
 
@@ -196,7 +211,10 @@
       </div>
 
       <div class="athletes-bottom-action no-print">
-        <button type="button" class="btn btn-yellow btn-lg" id="btnAthletesGoToTeams">🎲 Sortear Equipes</button>
+        <button type="button" class="btn btn-yellow btn-lg" id="btnAthletesGoToTeams">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><circle cx="6" cy="14" r="1"/><circle cx="10" cy="18" r="1"/></svg>
+          Sortear Equipes
+        </button>
       </div>
     </section>
 
@@ -225,6 +243,7 @@
             <select id="selectGameMode">
               <option value="round_robin">Todos contra Todos</option>
               <option value="king_volta">Rei da Quadra (com "A Volta" - 2 vitórias)</option>
+              <option value="shuffled_teams">Equipes Embaralhadas</option>
             </select>
           </div>
 
@@ -239,7 +258,10 @@
         </div>
 
         <div class="setup-actions">
-          <button type="button" class="btn btn-yellow btn-lg" id="btnDrawTeams">🎲 Sortear Equipes</button>
+          <button type="button" class="btn btn-yellow btn-lg" id="btnDrawTeams">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><circle cx="6" cy="14" r="1"/><circle cx="10" cy="18" r="1"/></svg>
+            Sortear Equipes
+          </button>
         </div>
       </div>
 
@@ -248,20 +270,29 @@
 
       <!-- Etapa 2: Botão Sortear Jogos abaixo das equipes sorteadas -->
       <div id="teamsDrawGamesWrap" class="teams-bottom-start no-print" hidden>
-        <button type="button" class="btn btn-yellow btn-lg" id="btnDrawGames">📋 Sortear Jogos</button>
+        <button type="button" class="btn btn-yellow btn-lg" id="btnDrawGames">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+          Sortear Jogos
+        </button>
       </div>
 
       <!-- Etapa 3: Jogos sorteados + Botão Iniciar Jogos abaixo -->
       <div id="drawnGamesCard" class="card no-print" hidden>
         <div class="card-header-row">
-          <h3>📋 Jogos Sorteados</h3>
+          <h3>
+            <svg class="ui-icon ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+            Jogos Sorteados
+          </h3>
           <span class="badge badge-yellow" id="drawnGamesCountBadge">0 jogos</span>
         </div>
         <div id="drawnGamesList" class="queue-list"></div>
       </div>
 
       <div id="teamsBottomStartWrap" class="teams-bottom-start no-print" hidden>
-        <button type="button" class="btn btn-red btn-lg" id="btnBottomStartTournament">▶ Iniciar Jogos</button>
+        <button type="button" class="btn btn-red btn-lg" id="btnBottomStartTournament">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          Iniciar Jogos
+        </button>
       </div>
 
       <!-- Reserves if odd count -->
@@ -276,13 +307,20 @@
       <div class="panel-header no-print">
         <div>
           <h2>Ranking &amp; Relatório</h2>
-          <p class="muted">Classificação das equipes e pontuação individual.</p>
+          <p class="muted" id="rankingSubtitle">Classificação das equipes e pontuação individual.</p>
         </div>
         <div class="ranking-actions">
-          <button type="button" class="btn btn-yellow" id="btnExportPdf">📄 Exportar Ranking em PDF</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnBackupJson">💾 Backup JSON</button>
+          <button type="button" class="btn btn-yellow" id="btnExportPdf">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Exportar Ranking em PDF
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnBackupJson">
+            <svg class="ui-icon ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Backup JSON
+          </button>
           <label class="btn btn-sm btn-ghost file-btn">
-            📂 Restaurar JSON
+            <svg class="ui-icon ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Restaurar JSON
             <input type="file" id="inputRestoreJson" accept=".json,application/json" hidden />
           </label>
         </div>
@@ -295,9 +333,12 @@
       </div>
 
       <!-- Team Ranking -->
-      <div class="card table-card">
+      <div class="card table-card" id="teamRankingCard">
         <div class="card-header-row">
-          <h3>🏆 Rank das Equipes</h3>
+          <h3>
+            <svg class="ui-icon ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            Rank das Equipes
+          </h3>
           <span class="muted" id="rankingModeText"></span>
         </div>
         <div class="table-responsive">
@@ -325,7 +366,10 @@
       <!-- Individual Ranking -->
       <div class="card table-card">
         <div class="card-header-row">
-          <h3>⭐ Pontuação Individual (Hoje)</h3>
+          <h3>
+            <svg class="ui-icon ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Pontuação Individual (Hoje)
+          </h3>
         </div>
         <div class="table-responsive">
           <table class="data-table" id="playerRankingTable">
@@ -346,10 +390,16 @@
         </div>
       </div>
 
-      <!-- Print-only Match Log -->
-      <div class="card table-card print-only" id="printMatchesCard">
-        <h3>📋 Resumo das Partidas</h3>
-        <div id="printMatchesList"></div>
+      <!-- Match Summary (Screen & Print) -->
+      <div class="card table-card" id="printMatchesCard" hidden>
+        <div class="card-header-row">
+          <h3>
+            <svg class="ui-icon ui-icon-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+            Resumo das Partidas
+          </h3>
+          <span class="badge badge-dark" id="printMatchesCountBadge">0 jogo(s)</span>
+        </div>
+        <div id="printMatchesList" class="matches-summary-list"></div>
       </div>
     </section>
   </main>
@@ -412,7 +462,10 @@
       <p class="modal-score" id="modalFinalScore">12 × 8</p>
       <p class="muted" id="modalNextInfo"></p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-yellow btn-lg" id="btnModalNextMatch">Próxima Partida ▶</button>
+        <button type="button" class="btn btn-yellow btn-lg" id="btnModalNextMatch">
+          Próxima Partida
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
         <button type="button" class="btn btn-ghost" id="btnModalViewRanking">Ver Ranking</button>
       </div>
     </div>
@@ -440,9 +493,18 @@
           <span class="badge badge-dark" id="fsRuleInfo">Meta: 12 pts</span>
         </div>
         <div class="fs-top-actions">
-          <button type="button" class="btn btn-xs btn-ghost" id="btnFsUndo">↩ Desfazer</button>
-          <button type="button" class="btn btn-xs btn-yellow-outline" id="btnFsRotate">↻ Girar</button>
-          <button type="button" class="btn btn-xs btn-outline-danger" id="btnFsExit">✕ Sair</button>
+          <button type="button" class="btn btn-xs btn-ghost" id="btnFsUndo">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            Desfazer
+          </button>
+          <button type="button" class="btn btn-xs btn-yellow-outline" id="btnFsRotate">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            Girar
+          </button>
+          <button type="button" class="btn btn-xs btn-outline-danger" id="btnFsExit">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Sair
+          </button>
         </div>
       </div>
 

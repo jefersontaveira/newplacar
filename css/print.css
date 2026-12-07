@@ -69,11 +69,51 @@
     border-bottom: 1px solid #e5e7eb !important;
   }
 
+  .matches-summary-list {
+    gap: 4px;
+  }
+
   .print-match-row {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    padding: 5px 0;
-    border-bottom: 1px solid #e5e7eb;
+    gap: 12px;
+    padding: 6px 8px;
+    background: #f9fafb !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 4px;
     font-size: 9.5pt;
+    break-inside: avoid;
+  }
+
+  .print-match-num {
+    color: #111827 !important;
+  }
+
+  .print-match-score {
+    background: #e5e7eb !important;
+    color: #111827 !important;
+    padding: 1px 6px;
+  }
+
+  .print-match-winner {
+    background: #fef08a !important;
+    color: #111827 !important;
+    border: 1px solid #eab308;
+    padding: 2px 8px;
+    font-size: 8.5pt;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ui-icon {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.15em;
+  }
+
+  .ui-icon-yellow {
+    color: #b45309 !important;
   }
 }

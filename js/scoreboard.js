@@ -146,7 +146,9 @@ window.PlacarApp = window.PlacarApp || {};
 
     const btnNext = document.getElementById('btnModalNextMatch');
     if (btnNext) {
-      btnNext.textContent = summary.hasNextMatch ? 'Próxima Partida ▶' : 'Concluir Rodada';
+      btnNext.innerHTML = summary.hasNextMatch
+        ? `Próxima Partida ${App.Icons.get('play')}`
+        : 'Concluir Rodada';
     }
 
     modal.hidden = false;
@@ -239,6 +241,33 @@ window.PlacarApp = window.PlacarApp || {};
         item.innerHTML = `<span class="queue-item-text"><strong>#${m.matchNumber}</strong> <span class="queue-team-name">${tA}</span> <span>×</span> <span class="queue-team-name">${tB}</span></span><span class="badge badge-dark">Aguardando</span>`;
         listEl.appendChild(item);
       });
+    } else if (state.tournament.mode === 'shuffled_teams') {
+      if (titleEl) titleEl.textContent = 'Próximo Sorteio (Equipes Embaralhadas)';
+      const match = state.currentMatch;
+      const selected = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
+      const activeIds = new Set();
+      if (match) {
+        const tA = state.teams.find((t) => t.id === match.teamAId);
+        const tB = state.teams.find((t) => t.id === match.teamBId);
+        (tA?.playerIds || []).forEach((id) => activeIds.add(id));
+        (tB?.playerIds || []).forEach((id) => activeIds.add(id));
+      }
+      const resting = selected.filter((a) => !activeIds.has(a.id));
+      if (subEl) subEl.textContent = resting.length > 0 ? `${resting.length} descansando` : 'Troca automática';
+
+      if (resting.length === 0) {
+        listEl.innerHTML = '<div class="muted">Todos em quadra! Ao finalizar, as equipes serão reembaralhadas sem repetir parceiros.</div>';
+        return;
+      }
+
+      const playCounts = state.tournament.shuffleStats?.playCounts || {};
+      resting.forEach((a) => {
+        const item = document.createElement('div');
+        item.className = 'queue-item';
+        const played = playCounts[a.id] || 0;
+        item.innerHTML = `<span><strong>${a.name}</strong> • ${played} jogo(s)</span><span class="badge badge-dark">Descansando</span>`;
+        listEl.appendChild(item);
+      });
     } else {
       if (titleEl) titleEl.textContent = 'Fila de Espera (Rei da Quadra)';
       if (subEl) subEl.textContent = `${state.tournament.queue.length} na fila`;
@@ -247,7 +276,7 @@ window.PlacarApp = window.PlacarApp || {};
         const retTeam = state.teams.find((t) => t.id === state.tournament.waitingReturn.teamId);
         const voltaItem = document.createElement('div');
         voltaItem.className = 'queue-item is-volta';
-        voltaItem.innerHTML = `<span>🔄 <strong>${retTeam ? retTeam.name : 'Equipe'}</strong> (2 vitórias seguidas)</span><span class="badge badge-red">A Volta — entra no próximo jogo</span>`;
+        voltaItem.innerHTML = `<span>${App.Icons.get('refresh', 'ui-icon-red')} <strong>${retTeam ? retTeam.name : 'Equipe'}</strong> (2 vitórias seguidas)</span><span class="badge badge-red">A Volta — entra no próximo jogo</span>`;
         listEl.appendChild(voltaItem);
       }
 
@@ -287,14 +316,14 @@ window.PlacarApp = window.PlacarApp || {};
     list.innerHTML = '';
 
     [...finished].reverse().forEach((m) => {
-      const tA = state.teams.find((t) => t.id === m.teamAId)?.name || 'Equipe A';
-      const tB = state.teams.find((t) => t.id === m.teamBId)?.name || 'Equipe B';
-      const winner = state.teams.find((t) => t.id === m.winnerId)?.name || '';
+      const tA = m.teamAName || state.teams.find((t) => t.id === m.teamAId)?.name || 'Equipe A';
+      const tB = m.teamBName || state.teams.find((t) => t.id === m.teamBId)?.name || 'Equipe B';
+      const winner = m.winnerName || state.teams.find((t) => t.id === m.winnerId)?.name || '';
       const row = document.createElement('div');
       row.className = 'history-item';
       row.innerHTML = `
         <span><strong>#${m.matchNumber}</strong> ${tA} <strong>${m.scoreA} × ${m.scoreB}</strong> ${tB}</span>
-        <span class="badge badge-yellow">🏆 ${winner}</span>
+        <span class="badge badge-yellow">${App.Icons.get('trophy')} ${winner}</span>
       `;
       list.appendChild(row);
     });
@@ -340,10 +369,12 @@ window.PlacarApp = window.PlacarApp || {};
       if (!state.tournament.active && (!state.tournament.matches || state.tournament.matches.length === 0)) {
         modeBadge.textContent = 'Nenhum torneio ativo';
       } else {
-        modeBadge.textContent =
-          state.tournament.mode === 'round_robin'
-            ? 'Modo: Todos contra Todos'
-            : 'Modo: Rei da Quadra (A Volta)';
+        const modeLabels = {
+          round_robin: 'Modo: Todos contra Todos',
+          king_volta: 'Modo: Rei da Quadra (A Volta)',
+          shuffled_teams: 'Modo: Equipes Embaralhadas'
+        };
+        modeBadge.textContent = modeLabels[state.tournament.mode] || 'Modo: Todos contra Todos';
       }
     }
 
@@ -384,7 +415,7 @@ window.PlacarApp = window.PlacarApp || {};
     if (waitingBadge) {
       if (state.tournament.mode === 'king_volta' && state.tournament.waitingReturn?.teamId) {
         const retName = state.teams.find((t) => t.id === state.tournament.waitingReturn.teamId)?.name || 'Equipe';
-        waitingBadge.textContent = `🔄 A Volta: ${retName}`;
+        waitingBadge.innerHTML = `${App.Icons.get('refresh')} A Volta: ${retName}`;
         waitingBadge.hidden = false;
       } else {
         waitingBadge.hidden = true;
@@ -403,11 +434,11 @@ window.PlacarApp = window.PlacarApp || {};
 
     if (streakAEl) {
       streakAEl.hidden = state.tournament.mode !== 'king_volta' || sA === 0;
-      streakAEl.textContent = `🔥 ${sA} vitória(s) seguida(s)`;
+      streakAEl.innerHTML = `${App.Icons.get('flame', 'ui-icon-yellow')} ${sA} vitória(s) seguida(s)`;
     }
     if (streakBEl) {
       streakBEl.hidden = state.tournament.mode !== 'king_volta' || sB === 0;
-      streakBEl.textContent = `🔥 ${sB} vitória(s) seguida(s)`;
+      streakBEl.innerHTML = `${App.Icons.get('flame', 'ui-icon-red')} ${sB} vitória(s) seguida(s)`;
     }
 
     renderTeamPlayers('teamAPlayers', teamA, 'A');

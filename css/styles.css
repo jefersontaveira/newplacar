@@ -1060,6 +1060,98 @@ select:focus {
   display: none;
 }
 
+.ui-icon {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+}
+
+.ui-icon-lg {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.ui-icon-yellow {
+  color: var(--yellow);
+}
+
+.ui-icon-red {
+  color: var(--red);
+}
+
+.badge .ui-icon,
+.print-match-winner .ui-icon,
+.streak-pill .ui-icon {
+  margin-right: 4px;
+}
+
+.card-header-row h3,
+.team-incomplete-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.matches-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.print-match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+
+.print-match-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.print-match-num {
+  font-weight: 700;
+  color: var(--yellow);
+}
+
+.print-match-score {
+  font-weight: 800;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.print-match-winner {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #111827;
+  background: var(--yellow);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .print-match-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
 .teams-bottom-start {
   display: flex;
   flex-direction: column;

@@ -3,6 +3,7 @@
  * Regras dos jogos:
  * 1) Todos contra Todos (Round-Robin com ordem sorteada)
  * 2) Rei da Quadra com "A Volta" (vencedor fica; ao ganhar 2 seguidas, sai, espera 1 jogo fora e volta)
+ * 3) Equipes Embaralhadas (equipes sorteadas inicialmente e reembaralhadas a cada jogo sem repetir duplas/parceiros)
  */
 
 window.PlacarApp = window.PlacarApp || {};
@@ -30,6 +31,204 @@ window.PlacarApp = window.PlacarApp || {};
       playerPoints: {},
       pointHistory: []
     };
+  }
+
+  /**
+   * Chave canônica para um par de atletas na mesma equipe.
+   * @param {string} idA
+   * @param {string} idB
+   * @returns {string}
+   */
+  function pairKey(idA, idB) {
+    return idA < idB ? `${idA}|${idB}` : `${idB}|${idA}`;
+  }
+
+  /**
+   * Retorna os nomes dos atletas de uma equipe separados por " / ".
+   * @param {Object} state
+   * @param {Object|null} team
+   * @returns {string}
+   */
+  function getTeamPlayersLabel(state, team) {
+    if (!team || !team.playerIds || team.playerIds.length === 0) {
+      return team?.name || 'Equipe';
+    }
+    return team.playerIds
+      .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+      .join(' / ');
+  }
+
+  /**
+   * Registra participação e pares de parceiros no histórico do modo Equipes Embaralhadas.
+   * @param {Object} shuffleStats
+   * @param {string[]} playerIdsA
+   * @param {string[]} playerIdsB
+   * @param {number} matchNumber
+   */
+  function recordShuffleMatchPlayers(shuffleStats, playerIdsA, playerIdsB, matchNumber) {
+    if (!shuffleStats) return;
+    const { playCounts, lastPlayedMatch, partnerCounts } = shuffleStats;
+
+    [playerIdsA, playerIdsB].forEach((group) => {
+      group.forEach((pid) => {
+        playCounts[pid] = (playCounts[pid] || 0) + 1;
+        lastPlayedMatch[pid] = matchNumber;
+      });
+      for (let i = 0; i < group.length; i++) {
+        for (let j = i + 1; j < group.length; j++) {
+          const key = pairKey(group[i], group[j]);
+          partnerCounts[key] = (partnerCounts[key] || 0) + 1;
+        }
+      }
+    });
+  }
+
+  /**
+   * Calcula a pontuação de repetição de parceiros de uma divisão (quanto menor, melhor).
+   * @param {string[]} teamAIds
+   * @param {string[]} teamBIds
+   * @param {Object} partnerCounts
+   * @returns {{ maxPair: number, totalRepeat: number }}
+   */
+  function scoreTeamSplit(teamAIds, teamBIds, partnerCounts) {
+    let maxPair = 0;
+    let totalRepeat = 0;
+
+    [teamAIds, teamBIds].forEach((group) => {
+      for (let i = 0; i < group.length; i++) {
+        for (let j = i + 1; j < group.length; j++) {
+          const count = partnerCounts[pairKey(group[i], group[j])] || 0;
+          if (count > maxPair) maxPair = count;
+          totalRepeat += count;
+        }
+      }
+    });
+
+    return { maxPair, totalRepeat };
+  }
+
+  /**
+   * Gera todas as combinações de k índices dentro de [0..n-1].
+   * @param {number} n
+   * @param {number} k
+   * @returns {number[][]}
+   */
+  function getIndexCombinations(n, k) {
+    const result = [];
+    const current = [];
+    function backtrack(start) {
+      if (current.length === k) {
+        result.push([...current]);
+        return;
+      }
+      for (let i = start; i <= n - (k - current.length); i++) {
+        current.push(i);
+        backtrack(i + 1);
+        current.pop();
+      }
+    }
+    backtrack(0);
+    return result;
+  }
+
+  /**
+   * Monta as próximas 2 equipes embaralhadas para duplas, trios ou quartetos,
+   * priorizando quem jogou menos / descansou mais e evitando repetir parceiros.
+   * @param {Object} state
+   * @param {number} nextMatchNumber
+   * @returns {{ teamA: Object, teamB: Object }}
+   */
+  function buildOptimalShuffledTeams(state, nextMatchNumber) {
+    let athletes = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
+    if (!athletes || athletes.length < 2) {
+      const fallbackIds = new Set();
+      (state.teams || []).forEach((t) => (t.playerIds || []).forEach((pid) => fallbackIds.add(pid)));
+      athletes = Array.from(fallbackIds).map((id) => ({ id }));
+    }
+
+    const teamSize = Math.max(2, Math.min(4, parseInt(state.settings.teamSize, 10) || 2));
+    const stats = state.tournament.shuffleStats || {
+      playCounts: {},
+      lastPlayedMatch: {},
+      partnerCounts: {}
+    };
+    state.tournament.shuffleStats = stats;
+
+    athletes.forEach((a) => {
+      if (stats.playCounts[a.id] === undefined) stats.playCounts[a.id] = 0;
+      if (stats.lastPlayedMatch[a.id] === undefined) stats.lastPlayedMatch[a.id] = 0;
+    });
+
+    // Ordena por menor número de jogos, depois quem está há mais tempo sem jogar, com desempate aleatório
+    const sorted = [...athletes]
+      .map((a) => ({ id: a.id, rand: Math.random() }))
+      .sort((a, b) => {
+        const diffPlayed = (stats.playCounts[a.id] || 0) - (stats.playCounts[b.id] || 0);
+        if (diffPlayed !== 0) return diffPlayed;
+        const diffLast = (stats.lastPlayedMatch[a.id] || 0) - (stats.lastPlayedMatch[b.id] || 0);
+        if (diffLast !== 0) return diffLast;
+        return a.rand - b.rand;
+      });
+
+    const needed = Math.min(sorted.length, teamSize * 2);
+    const pool = sorted.slice(0, needed).map((item) => item.id);
+    const sizeA = Math.min(teamSize, needed);
+
+    const combos = getIndexCombinations(pool.length, sizeA);
+    let bestMax = Infinity;
+    let bestTotal = Infinity;
+    let bestSplits = [];
+
+    combos.forEach((indicesA) => {
+      const setA = new Set(indicesA);
+      const teamAIds = [];
+      const teamBIds = [];
+      for (let i = 0; i < pool.length; i++) {
+        if (setA.has(i)) teamAIds.push(pool[i]);
+        else teamBIds.push(pool[i]);
+      }
+
+      const { maxPair, totalRepeat } = scoreTeamSplit(teamAIds, teamBIds, stats.partnerCounts);
+      if (maxPair < bestMax || (maxPair === bestMax && totalRepeat < bestTotal)) {
+        bestMax = maxPair;
+        bestTotal = totalRepeat;
+        bestSplits = [{ teamAIds, teamBIds }];
+      } else if (maxPair === bestMax && totalRepeat === bestTotal) {
+        bestSplits.push({ teamAIds, teamBIds });
+      }
+    });
+
+    const chosen = bestSplits[Math.floor(Math.random() * bestSplits.length)] || {
+      teamAIds: pool.slice(0, sizeA),
+      teamBIds: pool.slice(sizeA)
+    };
+
+    const teamA = {
+      id: uid('team'),
+      name: 'Equipe 1',
+      playerIds: chosen.teamAIds,
+      missingCount: Math.max(0, teamSize - chosen.teamAIds.length),
+      played: 0,
+      wins: 0,
+      losses: 0,
+      pointsFor: 0,
+      pointsAgainst: 0
+    };
+
+    const teamB = {
+      id: uid('team'),
+      name: 'Equipe 2',
+      playerIds: chosen.teamBIds,
+      missingCount: Math.max(0, teamSize - chosen.teamBIds.length),
+      played: 0,
+      wins: 0,
+      losses: 0,
+      pointsFor: 0,
+      pointsAgainst: 0
+    };
+
+    recordShuffleMatchPlayers(stats, teamA.playerIds, teamB.playerIds, nextMatchNumber);
+    return { teamA, teamB };
   }
 
   /**
@@ -104,6 +303,37 @@ window.PlacarApp = window.PlacarApp || {};
       const first = shuffledPairs[0];
       first.status = 'active';
       state.currentMatch = buildCurrentMatch(first.teamAId, first.teamBId, first.matchNumber, targetPoints);
+    } else if (mode === 'shuffled_teams') {
+      const selected = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
+      const playCounts = {};
+      const lastPlayedMatch = {};
+      selected.forEach((a) => {
+        playCounts[a.id] = 0;
+        lastPlayedMatch[a.id] = 0;
+      });
+
+      const preservedPartners =
+        previousFinished.length > 0 && state.tournament?.shuffleStats?.partnerCounts
+          ? { ...state.tournament.shuffleStats.partnerCounts }
+          : {};
+
+      const shuffleStats = {
+        playCounts,
+        lastPlayedMatch,
+        partnerCounts: preservedPartners
+      };
+      state.tournament.shuffleStats = shuffleStats;
+
+      if (previousFinished.length > 0) {
+        const { teamA, teamB } = buildOptimalShuffledTeams(state, baseMatchNumber + 1);
+        state.teams = [teamA, teamB];
+        state.currentMatch = buildCurrentMatch(teamA.id, teamB.id, baseMatchNumber + 1, targetPoints);
+      } else {
+        const teamA = state.teams[0];
+        const teamB = state.teams[1];
+        recordShuffleMatchPlayers(shuffleStats, teamA.playerIds, teamB.playerIds, baseMatchNumber + 1);
+        state.currentMatch = buildCurrentMatch(teamA.id, teamB.id, baseMatchNumber + 1, targetPoints);
+      }
     } else {
       const shuffledIds = App.Teams.shuffle(state.teams.map((t) => t.id));
       const teamAId = shuffledIds[0];
@@ -235,11 +465,18 @@ window.PlacarApp = window.PlacarApp || {};
       });
     }
 
+    const teamAObj = state.teams.find((t) => t.id === match.teamAId);
+    const teamBObj = state.teams.find((t) => t.id === match.teamBId);
+    const isShuffledMode = state.tournament.mode === 'shuffled_teams';
+
     const finishedRecord = {
       id: match.id,
       matchNumber: match.matchNumber,
       teamAId: match.teamAId,
       teamBId: match.teamBId,
+      teamAName: isShuffledMode ? getTeamPlayersLabel(state, teamAObj) : teamAObj?.name || 'Equipe A',
+      teamBName: isShuffledMode ? getTeamPlayersLabel(state, teamBObj) : teamBObj?.name || 'Equipe B',
+      winnerName: isShuffledMode ? getTeamPlayersLabel(state, winnerTeam) : winnerTeam?.name || 'Equipe',
       scoreA: match.scoreA,
       scoreB: match.scoreB,
       winnerId,
@@ -271,6 +508,37 @@ window.PlacarApp = window.PlacarApp || {};
         state.tournament.started = false;
         nextInfoText = 'Rodada concluída! O ranking foi mantido e você pode sortear novos jogos ou finalizar o dia.';
       }
+    } else if (state.tournament.mode === 'shuffled_teams') {
+      state.tournament.matches.push(finishedRecord);
+
+      const TARGET_MATCHES_PER_PLAYER = 5;
+      const selected = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
+      const playCounts = state.tournament.shuffleStats?.playCounts || {};
+      const counts = selected.map((a) => playCounts[a.id] || 0);
+      const minPlayed = counts.length > 0 ? Math.min(...counts) : 0;
+      const maxPlayed = counts.length > 0 ? Math.max(...counts) : 0;
+      const roundCompleted = selected.length > 0 && minPlayed >= TARGET_MATCHES_PER_PLAYER;
+
+      if (roundCompleted) {
+        state.tournament.active = false;
+        state.tournament.gamesDrawn = false;
+        state.tournament.started = false;
+        nextInfoText =
+          minPlayed === maxPlayed
+            ? `Rodada concluída! Cada jogador jogou ${TARGET_MATCHES_PER_PLAYER} partidas. Os dados continuam acumulados se você iniciar uma nova rodada.`
+            : `Rodada concluída! Todos os jogadores completaram pelo menos ${TARGET_MATCHES_PER_PLAYER} partidas. Os dados continuam acumulados se você iniciar uma nova rodada.`;
+      } else {
+        const nextNum = match.matchNumber + 1;
+        state.tournament.matchCounter = nextNum;
+
+        const { teamA, teamB } = buildOptimalShuffledTeams(state, nextNum);
+        state.teams = [teamA, teamB];
+        nextMatch = buildCurrentMatch(teamA.id, teamB.id, nextNum, nextTarget);
+
+        const labelA = getTeamPlayersLabel(state, teamA);
+        const labelB = getTeamPlayersLabel(state, teamB);
+        nextInfoText = `Equipes embaralhadas (#${nextNum}): ${labelA} × ${labelB}`;
+      }
     } else {
       // Rei da Quadra com "A Volta"
       state.tournament.matches.push(finishedRecord);
@@ -296,7 +564,7 @@ window.PlacarApp = window.PlacarApp || {};
           state.tournament.waitingReturn = null;
           nextMatch = buildCurrentMatch(winnerId, returningId, nextNum, nextTarget);
           const retName = state.teams.find((t) => t.id === returningId)?.name || 'Equipe';
-          nextInfoText = `🔄 A VOLTA! ${retName} retornou após 1 jogo fora para enfrentar ${winnerTeam?.name}.`;
+          nextInfoText = `A VOLTA! ${retName} retornou após 1 jogo fora para enfrentar ${winnerTeam?.name}.`;
         } else if (streaks[winnerId] >= 2) {
           // Venceu 2 seguidas: sai para esperar 1 partida fora ("A Volta")
           streaks[winnerId] = 0;
@@ -306,7 +574,7 @@ window.PlacarApp = window.PlacarApp || {};
           nextMatch = buildCurrentMatch(nextAId, nextBId, nextNum, nextTarget);
           const nA = state.teams.find((t) => t.id === nextAId)?.name || 'Equipe A';
           const nB = state.teams.find((t) => t.id === nextBId)?.name || 'Equipe B';
-          nextInfoText = `🔥 2 vitórias seguidas! ${winnerTeam?.name} entrou em "A Volta" (espera 1 jogo). Próximo: ${nA} × ${nB}.`;
+          nextInfoText = `2 vitórias seguidas! ${winnerTeam?.name} entrou em "A Volta" (espera 1 jogo). Próximo: ${nA} × ${nB}.`;
         } else {
           // Venceu 1 vez: fica na quadra e enfrenta o primeiro da fila
           const nextBId = state.tournament.queue.shift();
@@ -319,9 +587,13 @@ window.PlacarApp = window.PlacarApp || {};
 
     state.currentMatch = nextMatch;
     saveState();
+    if (App.Teams) {
+      App.Teams.renderTeams();
+      App.Teams.renderSetupSummary();
+    }
 
     return {
-      winnerName: winnerTeam ? winnerTeam.name : 'Equipe Vencedora',
+      winnerName: isShuffledMode ? getTeamPlayersLabel(state, winnerTeam) : winnerTeam ? winnerTeam.name : 'Equipe Vencedora',
       finalScore: `${match.scoreA} × ${match.scoreB}`,
       nextInfoText,
       hasNextMatch: Boolean(nextMatch)

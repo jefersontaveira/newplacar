@@ -104,6 +104,40 @@ window.PlacarApp = window.PlacarApp || {};
         item.innerHTML = `<span class="queue-item-text"><strong>#${m.matchNumber}</strong> <span class="queue-team-name">${tA}</span> <span>×</span> <span class="queue-team-name">${tB}</span></span><span class="badge badge-dark">${m.status === 'finished' ? `${m.scoreA}×${m.scoreB}` : 'Sorteado'}</span>`;
         listEl.appendChild(item);
       });
+    } else if (state.tournament.mode === 'shuffled_teams') {
+      const match = state.currentMatch;
+      if (badgeEl) badgeEl.textContent = 'Equipes Embaralhadas';
+
+      if (match) {
+        const teamA = state.teams.find((t) => t.id === match.teamAId);
+        const teamB = state.teams.find((t) => t.id === match.teamBId);
+        const playersA = (teamA?.playerIds || [])
+          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+          .join(' / ');
+        const playersB = (teamB?.playerIds || [])
+          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+          .join(' / ');
+
+        const firstItem = document.createElement('div');
+        firstItem.className = 'queue-item';
+        firstItem.innerHTML = `<span class="queue-item-text"><strong>Em Quadra (#${match.matchNumber})</strong> • ${playersA || teamA?.name || 'Equipe A'} × ${playersB || teamB?.name || 'Equipe B'}</span><span class="badge badge-yellow">1º Jogo</span>`;
+        listEl.appendChild(firstItem);
+
+        const activeIds = new Set([...(teamA?.playerIds || []), ...(teamB?.playerIds || [])]);
+        const selected = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
+        const resting = selected.filter((a) => !activeIds.has(a.id));
+        if (resting.length > 0) {
+          const restItem = document.createElement('div');
+          restItem.className = 'queue-item';
+          restItem.innerHTML = `<span><strong>Descansando agora:</strong> ${resting.map((a) => a.name).join(', ')}</span><span class="badge badge-dark">Entram no próximo</span>`;
+          listEl.appendChild(restItem);
+        }
+      }
+
+      const infoItem = document.createElement('div');
+      infoItem.className = 'queue-item';
+      infoItem.innerHTML = `<span class="muted">As equipes serão reembaralhadas automaticamente ao final de cada partida sem repetir parceiros.</span>`;
+      listEl.appendChild(infoItem);
     } else {
       const match = state.currentMatch;
       const queue = state.tournament.queue || [];
@@ -142,6 +176,14 @@ window.PlacarApp = window.PlacarApp || {};
     state.tournament.started = false;
     state.tournament.queue = [];
     state.tournament.waitingReturn = null;
+    const hasFinished = (state.tournament?.matches || []).some((m) => m.status === 'finished');
+    if (!hasFinished) {
+      state.tournament.mode = state.settings.gameMode || 'round_robin';
+      state.tournament.matches = [];
+      state.tournament.streaks = {};
+      state.tournament.shuffleStats = null;
+      state.tournament.matchCounter = 0;
+    }
     state.dayActive = true;
     if (!state.dayStartedAt) state.dayStartedAt = Date.now();
 
@@ -251,7 +293,7 @@ window.PlacarApp = window.PlacarApp || {};
       if (missing > 0) {
         const warn = document.createElement('div');
         warn.className = 'team-incomplete-badge';
-        warn.textContent = `⚠️ Sozinho(a) — precisa de ${missing} reserva`;
+        warn.innerHTML = `${App.Icons.get('warning', 'ui-icon-red')} Sozinho(a) — precisa de ${missing} reserva`;
         card.appendChild(warn);
       }
 
@@ -284,8 +326,25 @@ window.PlacarApp = window.PlacarApp || {};
     if (selMode) {
       selMode.value = state.settings.gameMode || 'round_robin';
       selMode.addEventListener('change', (e) => {
-        state.settings.gameMode = e.target.value;
+        const nextMode = e.target.value;
+        state.settings.gameMode = nextMode;
+        const hasFinished = (state.tournament?.matches || []).some((m) => m.status === 'finished');
+        if (!hasFinished) {
+          state.tournament.mode = nextMode;
+          state.tournament.active = false;
+          state.tournament.gamesDrawn = false;
+          state.tournament.started = false;
+          state.tournament.matches = [];
+          state.tournament.queue = [];
+          state.tournament.waitingReturn = null;
+          state.tournament.streaks = {};
+          state.tournament.shuffleStats = null;
+          state.currentMatch = null;
+        }
         saveState();
+        renderSetupSummary();
+        if (App.Scoreboard) App.Scoreboard.render();
+        if (App.Ranking) App.Ranking.render();
       });
     }
 

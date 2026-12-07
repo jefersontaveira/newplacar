@@ -55,7 +55,13 @@ window.PlacarApp = window.PlacarApp || {};
     const btn = document.getElementById('btnDayToggle');
     if (!btn) return;
     const state = getState();
-    const isActive = Boolean(state.dayActive || state.teams.length > 0 || state.tournament.active || state.currentMatch);
+    const isActive = Boolean(
+      state.dayActive ||
+        state.teams.length > 0 ||
+        state.tournament.active ||
+        (state.tournament.matches && state.tournament.matches.length > 0) ||
+        state.currentMatch
+    );
 
     if (isActive && !state.dayActive) {
       state.dayActive = true;
@@ -210,7 +216,9 @@ window.PlacarApp = window.PlacarApp || {};
     if (!btn) return;
     const state = getState();
     const enabled = state.settings?.soundEnabled !== false;
-    btn.textContent = enabled ? '🔊' : '🔇';
+    btn.innerHTML = enabled
+      ? App.Icons.get('volumeOn', 'ui-icon-yellow')
+      : App.Icons.get('volumeOff');
     btn.title = enabled ? 'Som ativado (clique para silenciar)' : 'Som desativado (clique para ativar)';
     btn.style.opacity = enabled ? '1' : '0.6';
   }
