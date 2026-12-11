@@ -323,10 +323,71 @@ window.PlacarApp = window.PlacarApp || {};
     );
   }
 
+  let deferredInstallPrompt = null;
+
+  /**
+   * Registra o Service Worker e configura o botão de instalar atalho (PWA).
+   */
+  function setupPwaInstall() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const btnInstall = document.getElementById('btnInstallApp');
+    if (!btnInstall) return;
+
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)')?.matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      btnInstall.hidden = true;
+      return;
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      btnInstall.hidden = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      btnInstall.hidden = true;
+      showToast('Atalho do Placar adicionado à tela inicial!');
+    });
+
+    btnInstall.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const result = await deferredInstallPrompt.userChoice.catch(() => null);
+        if (result?.outcome === 'accepted') {
+          btnInstall.hidden = true;
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+      const instructions = isIos
+        ? 'No Safari, toque no botão Compartilhar (quadrado com seta para cima) e depois em "Adicionar à Tela de Início".'
+        : 'No menu do navegador (⋮), toque em "Instalar aplicativo" ou "Adicionar à tela inicial".';
+
+      showConfirmModal({
+        badge: 'ATALHO DO APP',
+        title: 'Adicionar à tela inicial',
+        message: instructions,
+        okText: 'Entendi',
+        onConfirm: () => {}
+      });
+    });
+  }
+
   function init() {
     loadState();
     setupZoomLock();
     setupButtonSounds();
+    setupPwaInstall();
 
     // Inicializa módulos
     App.Athletes.init();

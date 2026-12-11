@@ -4,8 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0D0F14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Placar" />
   <title>Placar — Gestão de Jogos e Ranking</title>
-  <link rel="icon" href="img/favicon.ico" type="image/x-icon" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="img/icon-192.png" />
+  <link rel="icon" href="img/icon-192.png" type="image/png" />
   <link rel="shortcut icon" href="img/favicon.ico" type="image/x-icon" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/print.css" media="print" />
@@ -19,6 +24,9 @@
     </div>
 
     <div class="header-actions">
+      <button type="button" class="btn btn-sm btn-ghost" id="btnInstallApp" aria-label="Adicionar atalho na tela inicial" title="Instalar app / Adicionar atalho">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 10v6"/><path d="m9 13 3 3 3-3"/></svg>
+      </button>
       <button type="button" class="btn btn-sm btn-ghost cloud-sync-btn" id="btnCloudSync" aria-label="Sincronização com Planilha Google" title="Planilha Google">
         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
         <span class="cloud-dot cloud-dot-unconfigured" id="cloudStatusDot"></span>
