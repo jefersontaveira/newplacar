@@ -784,6 +784,8 @@ window.PlacarApp = window.PlacarApp || {};
     document.getElementById('btnFsExit')?.addEventListener('click', closeFullscreen);
     document.getElementById('btnFsRotate')?.addEventListener('click', toggleRotateFullscreen);
     document.getElementById('btnFsSwap')?.addEventListener('click', swapSides);
+    document.getElementById('fsBtnEditTeamA')?.addEventListener('click', () => openEditPlayersModal('A'));
+    document.getElementById('fsBtnEditTeamB')?.addEventListener('click', () => openEditPlayersModal('B'));
     document.getElementById('btnFsUndo')?.addEventListener('click', undoLastPoint);
     document.getElementById('fsBtnTeamAPlus')?.addEventListener('click', () => addPoint('A', null));
     document.getElementById('fsBtnTeamAMinus')?.addEventListener('click', () => removePoint('A', null));
