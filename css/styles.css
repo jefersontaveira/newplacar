@@ -46,6 +46,17 @@ body {
   font-size: 16px;
   line-height: 1.45;
   min-height: 100vh;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+.btn,
+.btn-point,
+.nav-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 body {
@@ -537,13 +548,13 @@ select:focus {
 }
 
 .big-score {
-  font-size: clamp(3.6rem, 11vw, 4.6rem);
+  font-size: clamp(4.5rem, 15vw, 5.8rem);
   font-weight: 900;
   line-height: 1;
-  min-width: 72px;
+  min-width: 82px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 .score-yellow {
@@ -1438,11 +1449,12 @@ select:focus {
 }
 
 .fs-big-score {
-  font-size: clamp(3.8rem, 12vh, 6.2rem);
+  font-size: clamp(4.8rem, 16vh, 8rem);
   font-weight: 900;
   line-height: 1;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 
 .fs-team-btns {

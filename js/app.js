@@ -270,8 +270,55 @@ window.PlacarApp = window.PlacarApp || {};
     });
   }
 
+  let wakeLockSentinel = null;
+
+  /**
+   * Mantém a tela do celular acesa durante os jogos usando a Screen Wake Lock API.
+   */
+  async function requestScreenWakeLock() {
+    try {
+      if (!('wakeLock' in navigator) || document.hidden) return;
+      if (wakeLockSentinel && !wakeLockSentinel.released) return;
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinel.addEventListener('release', () => {
+        wakeLockSentinel = null;
+      });
+    } catch (_) {
+      // Navegador/bateria pode bloquear Wake Lock silenciosamente
+    }
+  }
+
+  /**
+   * Bloqueia zoom por duplo-toque rápido e gestos de pinça no celular (iOS/Android).
+   */
+  function setupZoomLock() {
+    document.addEventListener(
+      'gesturestart',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    let lastTouchEnd = 0;
+    document.addEventListener(
+      'touchend',
+      (e) => {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      },
+      { passive: false }
+    );
+  }
+
   function init() {
     loadState();
+    setupZoomLock();
     setupButtonSounds();
 
     // Inicializa módulos
@@ -308,8 +355,13 @@ window.PlacarApp = window.PlacarApp || {};
     updateSoundToggleButton();
     checkAutoFinalizeDay();
     setInterval(checkAutoFinalizeDay, 60 * 1000);
+    requestScreenWakeLock();
+    document.addEventListener('touchstart', requestScreenWakeLock, { passive: true });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) checkAutoFinalizeDay();
+      if (!document.hidden) {
+        checkAutoFinalizeDay();
+        requestScreenWakeLock();
+      }
     });
     saveState();
   }
