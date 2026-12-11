@@ -9,10 +9,13 @@ window.PlacarApp = window.PlacarApp || {};
 (function (App) {
   const CLOUD_CONFIG_KEY = 'placar_cloud_config_v1';
   const DEBOUNCE_MS = 3500;
+  const DEFAULT_SCRIPT_URL =
+    'https://script.google.com/macros/s/AKfycbx7rW0ZE-9XBrqDPeiOGk7UQuzIErLzLFNt1HMYkMXlPsOSvGb5hnJ_QL8WiXqLwTQ_/exec';
+  const DEFAULT_SESSION_CODE = 'quadraup';
 
   let config = {
-    scriptUrl: '',
-    sessionCode: 'quadra1',
+    scriptUrl: DEFAULT_SCRIPT_URL,
+    sessionCode: DEFAULT_SESSION_CODE,
     autoSync: true,
     lastSyncAt: 0
   };
@@ -29,8 +32,8 @@ window.PlacarApp = window.PlacarApp || {};
       if (raw) {
         const parsed = JSON.parse(raw);
         config = {
-          scriptUrl: String(parsed.scriptUrl || '').trim(),
-          sessionCode: String(parsed.sessionCode || 'quadra1').trim() || 'quadra1',
+          scriptUrl: String(parsed.scriptUrl || '').trim() || DEFAULT_SCRIPT_URL,
+          sessionCode: String(parsed.sessionCode || '').trim() || DEFAULT_SESSION_CODE,
           autoSync: parsed.autoSync !== false,
           lastSyncAt: Number(parsed.lastSyncAt) || 0
         };
@@ -302,8 +305,8 @@ window.PlacarApp = window.PlacarApp || {};
     const sessionInput = document.getElementById('inputCloudSessionCode');
     const autoChk = document.getElementById('chkCloudAutoSync');
 
-    if (urlInput) config.scriptUrl = urlInput.value.trim();
-    if (sessionInput) config.sessionCode = sessionInput.value.trim() || 'quadra1';
+    if (urlInput) config.scriptUrl = urlInput.value.trim() || DEFAULT_SCRIPT_URL;
+    if (sessionInput) config.sessionCode = sessionInput.value.trim() || DEFAULT_SESSION_CODE;
     if (autoChk) config.autoSync = Boolean(autoChk.checked);
   }
 
