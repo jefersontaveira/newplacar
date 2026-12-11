@@ -6,7 +6,7 @@
 window.PlacarApp = window.PlacarApp || {};
 
 (function (App) {
-  const { loadState, getState, saveState, createDefaultState, showToast, showConfirmModal } = App.Storage;
+  const { loadState, recoverFromIndexedDbIfNeeded, getState, saveState, createDefaultState, showToast, showConfirmModal } = App.Storage;
 
   const AUTO_FINISH_MS = 20 * 60 * 60 * 1000; // 20 horas
 
@@ -86,7 +86,7 @@ window.PlacarApp = window.PlacarApp || {};
     if (!state.dayActive) {
       state.dayActive = true;
       state.dayStartedAt = Date.now();
-      saveState();
+      saveState({ immediateCloud: true });
       updateDayToggleButton();
       showToast('Dia iniciado! Marque os atletas e sorteie as equipes.');
       return;
@@ -96,6 +96,13 @@ window.PlacarApp = window.PlacarApp || {};
       badge: 'ENCERRAR DIA',
       title: 'Finalizar o dia?',
       message: 'Isso zera as equipes, partidas e pontos de hoje, mantendo todos os atletas cadastrados.',
+      extraText: 'Exportar PDF do Ranking',
+      onExtra: () => {
+        if (App.Ranking) {
+          App.Ranking.render();
+          App.Ranking.exportPdf();
+        }
+      },
       okText: 'Finalizar Dia',
       onConfirm: () => finalizeDaySession('Dia finalizado! Equipes e jogos zerados.')
     });
@@ -326,6 +333,7 @@ window.PlacarApp = window.PlacarApp || {};
     App.Teams.init();
     App.Scoreboard.init();
     App.Ranking.init();
+    App.CloudSync?.init();
 
     // Navegação inferior
     document.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -363,7 +371,20 @@ window.PlacarApp = window.PlacarApp || {};
         requestScreenWakeLock();
       }
     });
-    saveState();
+    saveState({ skipCloud: true });
+
+    // Verifica recuperação assíncrona via IndexedDB caso localStorage estivesse vazio/corrompido
+    if (typeof recoverFromIndexedDbIfNeeded === 'function') {
+      recoverFromIndexedDbIfNeeded().then((recovered) => {
+        if (!recovered) return;
+        updateDayToggleButton();
+        App.Athletes.render();
+        App.Teams.renderTeams();
+        App.Teams.renderSetupSummary();
+        App.Scoreboard.render();
+        App.Ranking.render();
+      });
+    }
   }
 
   App.navigateTo = navigateTo;

@@ -19,6 +19,10 @@
     </div>
 
     <div class="header-actions">
+      <button type="button" class="btn btn-sm btn-ghost cloud-sync-btn" id="btnCloudSync" aria-label="Sincronização com Planilha Google" title="Planilha Google">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span class="cloud-dot cloud-dot-unconfigured" id="cloudStatusDot"></span>
+      </button>
       <button type="button" class="btn btn-sm btn-ghost" id="btnSoundToggle" aria-label="Ativar ou desativar som" title="Som dos cliques">
         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </button>
@@ -334,6 +338,10 @@
             Restaurar JSON
             <input type="file" id="inputRestoreJson" accept=".json,application/json" hidden />
           </label>
+          <button type="button" class="btn btn-sm btn-yellow-outline" id="btnRankingCloudSync">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            Planilha Google
+          </button>
         </div>
       </div>
 
@@ -509,8 +517,41 @@
       <h3 id="confirmModalTitle">Confirmar ação</h3>
       <p class="muted" id="confirmModalMessage"></p>
       <div class="modal-actions">
+        <button type="button" class="btn btn-yellow" id="btnConfirmExtra" hidden>Ação extra</button>
         <button type="button" class="btn btn-red btn-lg" id="btnConfirmOk">Confirmar</button>
         <button type="button" class="btn btn-ghost" id="btnConfirmCancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheets Cloud Sync Modal -->
+  <div id="cloudSyncModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true">
+    <div class="modal-card cloud-modal-card">
+      <button type="button" class="modal-close-x" id="btnCloseCloudModalX" aria-label="Fechar" title="Fechar">&times;</button>
+      <div class="modal-badge">PLANILHA GOOGLE</div>
+      <h3>Backup Automático na Nuvem</h3>
+      <p class="muted cloud-status-line" id="cloudSyncStatusText">Não configurado.</p>
+
+      <div class="cloud-form-group">
+        <label for="inputCloudScriptUrl">URL do Web App (Google Apps Script)</label>
+        <input type="url" id="inputCloudScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+      </div>
+
+      <div class="cloud-form-group">
+        <label for="inputCloudSessionCode">Código da Sessão / Quadra</label>
+        <input type="text" id="inputCloudSessionCode" value="quadra1" placeholder="Ex: quadra1" autocomplete="off" />
+      </div>
+
+      <label class="edit-uncheck-label">
+        <input type="checkbox" id="chkCloudAutoSync" checked />
+        <span>Sincronizar automaticamente durante os jogos</span>
+      </label>
+
+      <div class="cloud-actions-grid">
+        <button type="button" class="btn btn-yellow" id="btnCloudSaveTest">Salvar e Testar</button>
+        <button type="button" class="btn btn-yellow-outline" id="btnCloudPushNow">Enviar Agora</button>
+        <button type="button" class="btn btn-ghost" id="btnCloudPullNow">Puxar da Planilha</button>
+        <button type="button" class="btn btn-ghost" id="btnCloseCloudModal">Fechar</button>
       </div>
     </div>
   </div>
@@ -587,6 +628,7 @@
 
   <!-- Scripts -->
   <script src="js/storage.js"></script>
+  <script src="js/cloudSync.js"></script>
   <script src="js/athletes.js"></script>
   <script src="js/teams.js"></script>
   <script src="js/tournament.js"></script>

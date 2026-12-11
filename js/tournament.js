@@ -654,7 +654,12 @@ window.PlacarApp = window.PlacarApp || {};
     }
 
     return {
-      winnerName: isShuffledMode ? getTeamPlayersLabel(state, winnerTeam) : winnerTeam ? winnerTeam.name : 'Equipe Vencedora',
+      matchNumber: finishedRecord.matchNumber,
+      teamAName: finishedRecord.teamAName,
+      teamBName: finishedRecord.teamBName,
+      scoreA: finishedRecord.scoreA,
+      scoreB: finishedRecord.scoreB,
+      winnerName: finishedRecord.winnerName,
       finalScore: `${match.scoreA} × ${match.scoreB}`,
       nextInfoText,
       hasNextMatch: Boolean(nextMatch)

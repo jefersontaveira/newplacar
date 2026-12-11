@@ -129,6 +129,14 @@ window.PlacarApp = window.PlacarApp || {};
     if (App.Athletes) App.Athletes.render();
     if (App.Ranking) App.Ranking.render();
 
+    if (App.CloudSync && typeof App.CloudSync.scheduleSync === 'function') {
+      const state = getState();
+      App.CloudSync.scheduleSync(true, {
+        ...summary,
+        mode: state.tournament?.mode || state.settings?.gameMode || ''
+      });
+    }
+
     showResultModal(summary);
   }
 
@@ -151,6 +159,7 @@ window.PlacarApp = window.PlacarApp || {};
         : 'Concluir Rodada';
     }
 
+    App.Storage.syncModalOrientation?.(modal);
     modal.hidden = false;
   }
 
@@ -502,6 +511,7 @@ window.PlacarApp = window.PlacarApp || {};
     const stage = document.getElementById('fsStage');
     if (overlay) overlay.hidden = true;
     if (stage) stage.classList.remove('fs-rotated');
+    document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.remove('modal-fs-rotated'));
 
     if (screen.orientation && screen.orientation.unlock) {
       try {
@@ -529,6 +539,7 @@ window.PlacarApp = window.PlacarApp || {};
       }
     }
     stage.classList.toggle('fs-rotated');
+    document.querySelectorAll('.modal-backdrop').forEach((m) => App.Storage.syncModalOrientation?.(m));
   }
 
   /**
@@ -649,7 +660,10 @@ window.PlacarApp = window.PlacarApp || {};
     editingSide = side;
     renderEditPlayersModal();
     const modal = document.getElementById('editPlayersModal');
-    if (modal) modal.hidden = false;
+    if (modal) {
+      App.Storage.syncModalOrientation?.(modal);
+      modal.hidden = false;
+    }
   }
 
   /**

@@ -7,6 +7,15 @@ window.PlacarApp = window.PlacarApp || {};
 
 (function (App) {
   const STORAGE_KEY = 'placar_app_state_v1';
+  const CORRUPTED_KEY = 'placar_app_state_corrupted_v1';
+  const IDB_NAME = 'placar_app_db';
+  const IDB_VERSION = 1;
+  const IDB_STORE = 'kv';
+  const MAX_SNAPSHOTS = 5;
+
+  let idbPromise = null;
+  let needsAsyncRecovery = false;
+  let lastSnapshotAt = 0;
 
   /**
    * Retorna o estado inicial padrão do sistema.
@@ -14,6 +23,7 @@ window.PlacarApp = window.PlacarApp || {};
    */
   function createDefaultState() {
     return {
+      updatedAt: 0,
       dayActive: false,
       dayStartedAt: null,
       activeTab: 'scoreboard',
@@ -52,49 +62,245 @@ window.PlacarApp = window.PlacarApp || {};
   let state = createDefaultState();
 
   /**
-   * Carrega o estado salvo no localStorage com mesclagem segura.
+   * Mescla um objeto de estado parcial com os valores padrão.
+   * @param {Object} parsed
+   * @returns {Object}
+   */
+  function mergeWithDefaults(parsed) {
+    const defaults = createDefaultState();
+    return {
+      ...defaults,
+      ...parsed,
+      settings: { ...defaults.settings, ...(parsed.settings || {}) },
+      tournament: { ...defaults.tournament, ...(parsed.tournament || {}) }
+    };
+  }
+
+  /**
+   * Solicita ao navegador armazenamento persistente na memória do aparelho.
+   */
+  function requestPersistentStorage() {
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * Abre (ou reutiliza) o banco IndexedDB local.
+   * @returns {Promise<IDBDatabase|null>}
+   */
+  function openIdb() {
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    if (idbPromise) return idbPromise;
+
+    idbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+
+    return idbPromise;
+  }
+
+  function idbGet(key) {
+    return openIdb().then((db) => {
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    });
+  }
+
+  function idbSet(key, value) {
+    return openIdb().then((db) => {
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(value, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    });
+  }
+
+  /**
+   * Grava o estado atual e snapshots periódicos no IndexedDB.
+   * @param {Object} snapshotState
+   */
+  function persistToIndexedDb(snapshotState) {
+    const clone = JSON.parse(JSON.stringify(snapshotState));
+    idbSet('current_state', clone);
+    idbSet('last_valid_state', clone);
+
+    const now = Date.now();
+    if (now - lastSnapshotAt >= 15000) {
+      lastSnapshotAt = now;
+      idbGet('snapshots').then((list) => {
+        const snapshots = Array.isArray(list) ? list : [];
+        snapshots.unshift({ savedAt: now, state: clone });
+        if (snapshots.length > MAX_SNAPSHOTS) snapshots.length = MAX_SNAPSHOTS;
+        idbSet('snapshots', snapshots);
+      });
+    }
+  }
+
+  /**
+   * Carrega o estado salvo no localStorage com proteção contra sobrescrita em caso de erro.
    */
   function loadState() {
+    requestPersistentStorage();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
+        needsAsyncRecovery = true;
         state = createDefaultState();
         return state;
       }
       const parsed = JSON.parse(raw);
-      const defaults = createDefaultState();
-      state = {
-        ...defaults,
-        ...parsed,
-        settings: { ...defaults.settings, ...(parsed.settings || {}) },
-        tournament: { ...defaults.tournament, ...(parsed.tournament || {}) }
-      };
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Estado inválido no localStorage.');
+      }
+      needsAsyncRecovery = false;
+      state = mergeWithDefaults(parsed);
       return state;
     } catch (err) {
       console.error('Erro ao carregar cache do localStorage:', err);
-      showToast('Aviso: não foi possível ler o cache anterior.');
+      try {
+        const corruptedRaw = localStorage.getItem(STORAGE_KEY);
+        if (corruptedRaw) localStorage.setItem(CORRUPTED_KEY, corruptedRaw);
+      } catch (_) {}
+      needsAsyncRecovery = true;
+      showToast('Tentando recuperar dados da memória do aparelho...');
       state = createDefaultState();
       return state;
     }
   }
 
   /**
-   * Persiste imediatamente o estado atual no localStorage.
+   * Recupera o estado do IndexedDB se o localStorage estiver vazio, corrompido ou desatualizado.
+   * @returns {Promise<boolean>} true se o estado foi restaurado do IndexedDB
    */
-  function saveState() {
+  async function recoverFromIndexedDbIfNeeded() {
     try {
+      const idbCurrent = await idbGet('current_state');
+      const idbBackup = idbCurrent || (await idbGet('last_valid_state'));
+      let candidate = idbBackup;
+
+      if (!candidate) {
+        const snapshots = await idbGet('snapshots');
+        if (Array.isArray(snapshots) && snapshots.length > 0) {
+          candidate = snapshots[0].state;
+        }
+      }
+
+      if (!candidate || typeof candidate !== 'object') {
+        needsAsyncRecovery = false;
+        return false;
+      }
+
+      const candidateMerged = mergeWithDefaults(candidate);
+      const localTs = state.updatedAt || 0;
+      const idbTs = candidateMerged.updatedAt || 0;
+
+      const hasUsefulData = Boolean(
+        candidateMerged.dayActive ||
+          (candidateMerged.athletes && candidateMerged.athletes.length > 0) ||
+          (candidateMerged.teams && candidateMerged.teams.length > 0) ||
+          candidateMerged.currentMatch ||
+          (candidateMerged.tournament?.matches && candidateMerged.tournament.matches.length > 0)
+      );
+
+      if ((needsAsyncRecovery && hasUsefulData) || idbTs > localTs) {
+        state = candidateMerged;
+        needsAsyncRecovery = false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        showToast('Dados recuperados da memória do aparelho!');
+        return true;
+      }
+
+      needsAsyncRecovery = false;
+      return false;
+    } catch (err) {
+      console.error('Erro ao recuperar do IndexedDB:', err);
+      needsAsyncRecovery = false;
+      return false;
+    }
+  }
+
+  /**
+   * Atualiza o texto de status na interface.
+   */
+  function updateSavedStatusText() {
+    const statusEl = document.getElementById('sessionStatusText');
+    if (statusEl) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      statusEl.textContent = `Salvo às ${hh}:${mm}`;
+    }
+  }
+
+  /**
+   * Persiste imediatamente o estado atual no localStorage e no IndexedDB.
+   * @param {{ immediateCloud?: boolean, skipCloud?: boolean }} [options]
+   */
+  function saveState(options = {}) {
+    try {
+      state.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      const statusEl = document.getElementById('sessionStatusText');
-      if (statusEl) {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        statusEl.textContent = `Salvo às ${hh}:${mm}`;
+      persistToIndexedDb(state);
+      updateSavedStatusText();
+
+      if (!options.skipCloud && App.CloudSync && typeof App.CloudSync.scheduleSync === 'function') {
+        App.CloudSync.scheduleSync(Boolean(options.immediateCloud));
       }
     } catch (err) {
-      console.error('Erro ao salvar no localStorage:', err);
+      console.error('Erro ao salvar estado local:', err);
+      // Ainda tenta salvar no IndexedDB mesmo se o localStorage falhar/lotar
+      try {
+        persistToIndexedDb(state);
+      } catch (_) {}
       showToast('Erro ao salvar dados no cache do navegador.');
     }
+  }
+
+  /**
+   * Aplica um estado remoto (ex.: Planilha Google) e persiste localmente.
+   * @param {Object} remoteState
+   */
+  function applyRemoteState(remoteState) {
+    if (!remoteState || typeof remoteState !== 'object') {
+      throw new Error('Estado remoto inválido.');
+    }
+    state = mergeWithDefaults(remoteState);
+    if (!state.updatedAt) state.updatedAt = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    persistToIndexedDb(state);
+    updateSavedStatusText();
+    return state;
   }
 
   function getState() {
@@ -250,23 +456,55 @@ window.PlacarApp = window.PlacarApp || {};
   }
 
   /**
-   * Exibe um modal de confirmação interno (substitui confirm/alert nativos do navegador).
-   * @param {{ title: string, message: string, okText?: string, badge?: string, onConfirm: Function }} opts
+   * Verifica se o placar em tela cheia está aberto e rotacionado via CSS.
+   * @returns {boolean}
    */
-  function showConfirmModal({ title, message, okText = 'Confirmar', badge = 'CONFIRMAR', onConfirm, onCancel }) {
+  function isFullscreenRotated() {
+    const overlay = document.getElementById('fullscreenScoreboard');
+    const stage = document.getElementById('fsStage');
+    return Boolean(overlay && !overlay.hidden && stage && stage.classList.contains('fs-rotated'));
+  }
+
+  /**
+   * Alinha a orientação do modal com a orientação atual do placar em tela cheia.
+   * @param {HTMLElement|null} modal
+   */
+  function syncModalOrientation(modal) {
+    if (!modal) return;
+    modal.classList.toggle('modal-fs-rotated', isFullscreenRotated());
+  }
+
+  /**
+   * Exibe um modal de confirmação interno (substitui confirm/alert nativos do navegador).
+   * @param {{ title: string, message: string, okText?: string, badge?: string, extraText?: string, onExtra?: Function, onConfirm: Function, onCancel?: Function }} opts
+   */
+  function showConfirmModal({ title, message, okText = 'Confirmar', badge = 'CONFIRMAR', extraText = '', onExtra, onConfirm, onCancel }) {
     const modal = document.getElementById('confirmModal');
     if (!modal) return;
+    syncModalOrientation(modal);
     document.getElementById('confirmModalBadge').textContent = badge;
     document.getElementById('confirmModalTitle').textContent = title;
     document.getElementById('confirmModalMessage').textContent = message;
 
     const btnOk = document.getElementById('btnConfirmOk');
     const btnCancel = document.getElementById('btnConfirmCancel');
+    const btnExtra = document.getElementById('btnConfirmExtra');
     btnOk.textContent = okText;
 
     const close = () => {
       modal.hidden = true;
     };
+
+    if (btnExtra) {
+      if (extraText && typeof onExtra === 'function') {
+        btnExtra.textContent = extraText;
+        btnExtra.hidden = false;
+        btnExtra.onclick = () => onExtra();
+      } else {
+        btnExtra.hidden = true;
+        btnExtra.onclick = null;
+      }
+    }
 
     btnOk.onclick = () => {
       close();
@@ -317,13 +555,16 @@ window.PlacarApp = window.PlacarApp || {};
 
   App.Storage = {
     loadState,
+    recoverFromIndexedDbIfNeeded,
     saveState,
+    applyRemoteState,
     getState,
     setState,
     createDefaultState,
     uid,
     showToast,
     showConfirmModal,
+    syncModalOrientation,
     exportAthletesCsv,
     importAthletesCsv,
     exportBackupJson,

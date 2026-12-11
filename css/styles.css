@@ -1006,8 +1006,21 @@ select:focus {
   z-index: 250;
 }
 
+#confirmModal {
+  z-index: 280;
+}
+
 .modal-backdrop[hidden] {
   display: none;
+}
+
+.modal-backdrop.modal-fs-rotated .modal-card {
+  transform: rotate(90deg);
+  transform-origin: center center;
+  width: min(420px, calc(100dvh - 32px));
+  max-width: min(420px, calc(100dvh - 32px));
+  max-height: calc(100vw - 32px);
+  overflow-y: auto;
 }
 
 .modal-card {
@@ -1097,7 +1110,7 @@ select:focus {
   border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 600;
-  z-index: 110;
+  z-index: 350;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   max-width: 90vw;
   text-align: center;
@@ -1552,5 +1565,130 @@ select:focus {
 
   .teams-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Google Sheets Cloud Sync UI
+   ========================================================================== */
+.cloud-sync-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 8px;
+}
+
+.cloud-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-body);
+}
+
+.cloud-dot-unconfigured {
+  background: var(--text-muted);
+}
+
+.cloud-dot-synced {
+  background: var(--green);
+}
+
+.cloud-dot-syncing {
+  background: var(--yellow);
+  animation: cloudPulse 1s infinite ease-in-out;
+}
+
+.cloud-dot-error {
+  background: var(--red);
+}
+
+@keyframes cloudPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.cloud-modal-card {
+  position: relative;
+  text-align: left;
+  max-width: 440px;
+}
+
+.modal-close-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.modal-close-x:hover,
+.modal-close-x:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--yellow);
+}
+
+.cloud-modal-card .modal-badge,
+.cloud-modal-card h3 {
+  text-align: center;
+}
+
+.cloud-status-line {
+  text-align: center;
+  margin-bottom: 14px;
+  font-size: 0.85rem;
+}
+
+.cloud-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cloud-form-group label {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.cloud-form-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-body);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.cloud-form-group input:focus {
+  outline: none;
+  border-color: var(--yellow);
+}
+
+.cloud-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+@media (max-width: 420px) {
+  .cloud-actions-grid {
+    grid-template-columns: 1fr;
   }
 }
