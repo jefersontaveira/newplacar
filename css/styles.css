@@ -444,11 +444,43 @@ select:focus {
 }
 
 .vs-divider {
-  text-align: center;
-  font-weight: 900;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  letter-spacing: 0.15em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-swap-sides {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  border-radius: 999px;
+}
+
+.team-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.team-tag-row .team-tag {
+  margin-bottom: 0;
+}
+
+.btn-edit-team {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.btn-edit-team:hover {
+  color: var(--yellow);
+  border-color: var(--yellow);
 }
 
 .team-score-card {
@@ -505,12 +537,13 @@ select:focus {
 }
 
 .big-score {
-  font-size: 3.1rem;
+  font-size: clamp(3.6rem, 11vw, 4.6rem);
   font-weight: 900;
   line-height: 1;
-  min-width: 64px;
+  min-width: 72px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 .score-yellow {
@@ -523,11 +556,14 @@ select:focus {
 
 .team-quick-controls {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .team-quick-controls .btn {
   flex: 1;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
 }
 
 .players-score-list {
@@ -568,16 +604,16 @@ select:focus {
 .player-score-btns {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .btn-point {
-  min-width: 48px;
-  min-height: 44px;
-  font-size: 1.05rem;
+  min-width: 40px;
+  min-height: 36px;
+  font-size: 0.92rem;
   font-weight: 800;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   border: none;
   cursor: pointer;
   transition: transform 0.12s ease;
@@ -586,7 +622,7 @@ select:focus {
 .btn-point-minus {
   background: var(--bg-elevated);
   color: var(--text-secondary);
-  min-width: 40px;
+  min-width: 34px;
 }
 
 .btn-point-plus-a {
@@ -1341,14 +1377,15 @@ select:focus {
 
   .fs-stage:not(.fs-rotated) .fs-top-actions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 6px;
     width: 100%;
   }
 
   .fs-stage:not(.fs-rotated) .fs-top-actions .btn {
     width: 100%;
-    padding: 6px 8px;
+    padding: 6px 4px;
+    font-size: 0.72rem;
   }
 }
 
@@ -1401,7 +1438,7 @@ select:focus {
 }
 
 .fs-big-score {
-  font-size: clamp(2.8rem, 9vh, 5rem);
+  font-size: clamp(3.8rem, 12vh, 6.2rem);
   font-weight: 900;
   line-height: 1;
   text-align: center;
@@ -1410,12 +1447,67 @@ select:focus {
 
 .fs-team-btns {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.fs-team-btns .btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
 }
 
 .fs-team-btns .btn:last-child {
   flex: 1;
+}
+
+/* Edit Team Players Modal */
+.edit-players-modal-card {
+  text-align: left;
+}
+
+.edit-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.edit-players-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.edit-players-add-row select {
+  flex: 1;
+  min-height: 40px;
+}
+
+.edit-uncheck-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.edit-uncheck-label input {
+  width: 18px;
+  height: 18px;
+  min-height: auto;
+  accent-color: var(--yellow);
 }
 
 .fs-players-list {

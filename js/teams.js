@@ -106,38 +106,29 @@ window.PlacarApp = window.PlacarApp || {};
       });
     } else if (state.tournament.mode === 'shuffled_teams') {
       const match = state.currentMatch;
+      const upcoming = state.tournament.upcomingShuffled || [];
       if (badgeEl) badgeEl.textContent = 'Equipes Embaralhadas';
+
+      const getNames = (team) =>
+        (team?.playerIds || [])
+          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+          .join(' / ');
 
       if (match) {
         const teamA = state.teams.find((t) => t.id === match.teamAId);
         const teamB = state.teams.find((t) => t.id === match.teamBId);
-        const playersA = (teamA?.playerIds || [])
-          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
-          .join(' / ');
-        const playersB = (teamB?.playerIds || [])
-          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
-          .join(' / ');
-
         const firstItem = document.createElement('div');
         firstItem.className = 'queue-item';
-        firstItem.innerHTML = `<span class="queue-item-text"><strong>Em Quadra (#${match.matchNumber})</strong> • ${playersA || teamA?.name || 'Equipe A'} × ${playersB || teamB?.name || 'Equipe B'}</span><span class="badge badge-yellow">1º Jogo</span>`;
+        firstItem.innerHTML = `<span class="queue-item-text"><strong>#${match.matchNumber}</strong> <span class="queue-team-name">${getNames(teamA)}</span> <span>×</span> <span class="queue-team-name">${getNames(teamB)}</span></span><span class="badge badge-yellow">1º Jogo</span>`;
         listEl.appendChild(firstItem);
-
-        const activeIds = new Set([...(teamA?.playerIds || []), ...(teamB?.playerIds || [])]);
-        const selected = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
-        const resting = selected.filter((a) => !activeIds.has(a.id));
-        if (resting.length > 0) {
-          const restItem = document.createElement('div');
-          restItem.className = 'queue-item';
-          restItem.innerHTML = `<span><strong>Descansando agora:</strong> ${resting.map((a) => a.name).join(', ')}</span><span class="badge badge-dark">Entram no próximo</span>`;
-          listEl.appendChild(restItem);
-        }
       }
 
-      const infoItem = document.createElement('div');
-      infoItem.className = 'queue-item';
-      infoItem.innerHTML = `<span class="muted">As equipes serão reembaralhadas automaticamente ao final de cada partida sem repetir parceiros.</span>`;
-      listEl.appendChild(infoItem);
+      upcoming.forEach((u) => {
+        const item = document.createElement('div');
+        item.className = 'queue-item';
+        item.innerHTML = `<span class="queue-item-text"><strong>#${u.matchNumber}</strong> <span class="queue-team-name">${getNames(u.teamA)}</span> <span>×</span> <span class="queue-team-name">${getNames(u.teamB)}</span></span><span class="badge badge-dark">Sequência</span>`;
+        listEl.appendChild(item);
+      });
     } else {
       const match = state.currentMatch;
       const queue = state.tournament.queue || [];
@@ -255,6 +246,21 @@ window.PlacarApp = window.PlacarApp || {};
 
     container.innerHTML = '';
 
+    if (state.settings.gameMode === 'shuffled_teams') {
+      if (state.teams && state.teams.length >= 2) {
+        const card = document.createElement('div');
+        card.className = 'team-preview-card';
+        card.style.gridColumn = '1 / -1';
+        card.innerHTML = `
+          <h4 style="color: var(--yellow); margin-bottom: 6px;">Modo Equipes Embaralhadas</h4>
+          <p class="muted">Neste modo não há equipes fixas. Clique em <strong>Sortear Jogos</strong> abaixo para gerar a sequência de partidas sem repetir parceiros.</p>
+        `;
+        container.appendChild(card);
+      }
+      if (reservesCard) reservesCard.hidden = true;
+      return;
+    }
+
     state.teams.forEach((team) => {
       const card = document.createElement('div');
       card.className = 'team-preview-card';
@@ -342,6 +348,7 @@ window.PlacarApp = window.PlacarApp || {};
           state.currentMatch = null;
         }
         saveState();
+        renderTeams();
         renderSetupSummary();
         if (App.Scoreboard) App.Scoreboard.render();
         if (App.Ranking) App.Ranking.render();

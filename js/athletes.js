@@ -52,6 +52,10 @@ window.PlacarApp = window.PlacarApp || {};
     saveState();
     renderSelectionCount();
     if (App.Teams) App.Teams.renderSetupSummary();
+    if (App.Tournament && App.Tournament.refreshShuffledQueue) {
+      App.Tournament.refreshShuffledQueue();
+    }
+    if (App.Scoreboard) App.Scoreboard.render();
   }
 
   /**
@@ -117,6 +121,10 @@ window.PlacarApp = window.PlacarApp || {};
     saveState();
     render();
     if (App.Teams) App.Teams.renderSetupSummary();
+    if (App.Tournament && App.Tournament.refreshShuffledQueue) {
+      App.Tournament.refreshShuffledQueue();
+    }
+    if (App.Scoreboard) App.Scoreboard.render();
     showToast(selected ? 'Todos os atletas marcados para hoje!' : 'Todos os atletas desmarcados!');
   }
 

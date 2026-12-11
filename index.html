@@ -90,7 +90,10 @@
           <div class="team-score-card team-a">
             <div class="team-score-header">
               <div>
-                <span class="team-tag tag-yellow">EQUIPE A</span>
+                <div class="team-tag-row">
+                  <span class="team-tag tag-yellow">EQUIPE A</span>
+                  <button type="button" class="btn-edit-team" id="btnEditTeamA" title="Editar jogadores da Equipe A">✎ Editar</button>
+                </div>
                 <h3 id="teamAName">Equipe 1</h3>
                 <span class="streak-pill" id="teamAStreak" hidden>1 vitória</span>
               </div>
@@ -103,13 +106,20 @@
             <div class="players-score-list" id="teamAPlayers"></div>
           </div>
 
-          <div class="vs-divider">VS</div>
+          <div class="vs-divider">
+            <button type="button" class="btn btn-xs btn-ghost btn-swap-sides" id="btnSwapSides" title="Inverter lados do placar">
+              ⇄ Inverter
+            </button>
+          </div>
 
           <!-- Team B (Red) -->
           <div class="team-score-card team-b">
             <div class="team-score-header">
               <div>
-                <span class="team-tag tag-red">EQUIPE B</span>
+                <div class="team-tag-row">
+                  <span class="team-tag tag-red">EQUIPE B</span>
+                  <button type="button" class="btn-edit-team" id="btnEditTeamB" title="Editar jogadores da Equipe B">✎ Editar</button>
+                </div>
                 <h3 id="teamBName">Equipe 2</h3>
                 <span class="streak-pill" id="teamBStreak" hidden>1 vitória</span>
               </div>
@@ -472,6 +482,26 @@
     </div>
   </div>
 
+  <!-- Edit Team Players Modal -->
+  <div id="editPlayersModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true">
+    <div class="modal-card edit-players-modal-card">
+      <div class="modal-badge" id="editPlayersBadge">EDITAR EQUIPE</div>
+      <h3 id="editPlayersTitle">Jogadores da Equipe</h3>
+      <div id="editPlayersCurrentList" class="edit-players-list"></div>
+      <div class="edit-players-add-row">
+        <select id="selectAddPlayerToTeam"></select>
+        <button type="button" class="btn btn-sm btn-yellow" id="btnAddPlayerToTeam">+ Adicionar</button>
+      </div>
+      <label class="edit-uncheck-label">
+        <input type="checkbox" id="chkUnselectRemoved" checked />
+        <span>Desmarcar jogador removido de "Jogando Hoje"</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnCloseEditPlayers">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Custom Confirm Modal (sem alert/confirm nativo) -->
   <div id="confirmModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -494,6 +524,7 @@
           <span class="badge badge-dark" id="fsRuleInfo">Meta: 12 pts</span>
         </div>
         <div class="fs-top-actions">
+          <button type="button" class="btn btn-xs btn-ghost" id="btnFsSwap" title="Inverter lados">⇄ Inverter</button>
           <button type="button" class="btn btn-xs btn-ghost" id="btnFsUndo">
             <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
             Desfazer

@@ -233,50 +233,62 @@ window.PlacarApp = window.PlacarApp || {};
         return;
       }
 
+      const getNames = (team) =>
+        (team?.playerIds || [])
+          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+          .join(' / ');
+
       pending.forEach((m) => {
-        const tA = state.teams.find((t) => t.id === m.teamAId)?.name || 'Equipe A';
-        const tB = state.teams.find((t) => t.id === m.teamBId)?.name || 'Equipe B';
+        const teamAObj = state.teams.find((t) => t.id === m.teamAId);
+        const teamBObj = state.teams.find((t) => t.id === m.teamBId);
+        const tA = teamAObj?.name || 'Equipe A';
+        const tB = teamBObj?.name || 'Equipe B';
+        const namesA = getNames(teamAObj);
+        const namesB = getNames(teamBObj);
         const item = document.createElement('div');
         item.className = 'queue-item';
-        item.innerHTML = `<span class="queue-item-text"><strong>#${m.matchNumber}</strong> <span class="queue-team-name">${tA}</span> <span>×</span> <span class="queue-team-name">${tB}</span></span><span class="badge badge-dark">Aguardando</span>`;
+        item.innerHTML = `<span class="queue-item-text"><strong>#${m.matchNumber}</strong> <span class="queue-team-name">${tA}${namesA ? ` (${namesA})` : ''}</span> <span>×</span> <span class="queue-team-name">${tB}${namesB ? ` (${namesB})` : ''}</span></span><span class="badge badge-dark">Aguardando</span>`;
         listEl.appendChild(item);
       });
     } else if (state.tournament.mode === 'shuffled_teams') {
-      if (titleEl) titleEl.textContent = 'Próximo Sorteio (Equipes Embaralhadas)';
-      const match = state.currentMatch;
-      const selected = App.Athletes ? App.Athletes.getSelectedAthletes() : [];
-      const activeIds = new Set();
-      if (match) {
-        const tA = state.teams.find((t) => t.id === match.teamAId);
-        const tB = state.teams.find((t) => t.id === match.teamBId);
-        (tA?.playerIds || []).forEach((id) => activeIds.add(id));
-        (tB?.playerIds || []).forEach((id) => activeIds.add(id));
+      if (titleEl) titleEl.textContent = 'Próximas Equipes (Embaralhadas)';
+      if (App.Tournament && App.Tournament.ensureShuffledQueue) {
+        App.Tournament.ensureShuffledQueue(state, 6);
       }
-      const resting = selected.filter((a) => !activeIds.has(a.id));
-      if (subEl) subEl.textContent = resting.length > 0 ? `${resting.length} descansando` : 'Troca automática';
+      const upcoming = state.tournament.upcomingShuffled || [];
+      if (subEl) subEl.textContent = `Próximos ${upcoming.length} jogos (${upcoming.length * 2} equipes)`;
 
-      if (resting.length === 0) {
-        listEl.innerHTML = '<div class="muted">Todos em quadra! Ao finalizar, as equipes serão reembaralhadas sem repetir parceiros.</div>';
+      if (upcoming.length === 0) {
+        listEl.innerHTML = '<div class="muted">Marque mais atletas para gerar os próximos jogos.</div>';
         return;
       }
 
-      const playCounts = state.tournament.shuffleStats?.playCounts || {};
-      resting.forEach((a) => {
+      const getNames = (team) =>
+        (team?.playerIds || [])
+          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+          .join(' / ');
+
+      upcoming.forEach((u) => {
         const item = document.createElement('div');
         item.className = 'queue-item';
-        const played = playCounts[a.id] || 0;
-        item.innerHTML = `<span><strong>${a.name}</strong> • ${played} jogo(s)</span><span class="badge badge-dark">Descansando</span>`;
+        item.innerHTML = `<span class="queue-item-text"><strong>#${u.matchNumber}</strong> <span class="queue-team-name">${getNames(u.teamA)}</span> <span>×</span> <span class="queue-team-name">${getNames(u.teamB)}</span></span><span class="badge badge-dark">Próximo</span>`;
         listEl.appendChild(item);
       });
     } else {
       if (titleEl) titleEl.textContent = 'Fila de Espera (Rei da Quadra)';
       if (subEl) subEl.textContent = `${state.tournament.queue.length} na fila`;
 
+      const getNames = (team) =>
+        (team?.playerIds || [])
+          .map((pid) => state.athletes.find((a) => a.id === pid)?.name || 'Atleta')
+          .join(' / ');
+
       if (state.tournament.waitingReturn?.teamId) {
         const retTeam = state.teams.find((t) => t.id === state.tournament.waitingReturn.teamId);
+        const retNames = getNames(retTeam);
         const voltaItem = document.createElement('div');
         voltaItem.className = 'queue-item is-volta';
-        voltaItem.innerHTML = `<span>${App.Icons.get('refresh', 'ui-icon-red')} <strong>${retTeam ? retTeam.name : 'Equipe'}</strong> (2 vitórias seguidas)</span><span class="badge badge-red">A Volta — entra no próximo jogo</span>`;
+        voltaItem.innerHTML = `<span>${App.Icons.get('refresh', 'ui-icon-red')} <strong>${retTeam ? retTeam.name : 'Equipe'}</strong>${retNames ? ` (${retNames})` : ''}</span><span class="badge badge-red">A Volta</span>`;
         listEl.appendChild(voltaItem);
       }
 
@@ -287,9 +299,10 @@ window.PlacarApp = window.PlacarApp || {};
 
       state.tournament.queue.forEach((tid, idx) => {
         const team = state.teams.find((t) => t.id === tid);
+        const names = getNames(team);
         const item = document.createElement('div');
         item.className = 'queue-item';
-        item.innerHTML = `<span><strong>${idx + 1}º</strong> ${team ? team.name : 'Equipe'}</span><span class="badge badge-dark">Na fila</span>`;
+        item.innerHTML = `<span><strong>${idx + 1}º</strong> ${team ? team.name : 'Equipe'}${names ? ` (${names})` : ''}</span><span class="badge badge-dark">Na fila</span>`;
         listEl.appendChild(item);
       });
     }
@@ -519,6 +532,127 @@ window.PlacarApp = window.PlacarApp || {};
   }
 
   /**
+   * Inverte os lados do placar (Equipe A <-> Equipe B) preservando pontuação e histórico de desfazer.
+   */
+  function swapSides() {
+    const state = getState();
+    const match = state.currentMatch;
+    if (!match) return;
+
+    const tmpId = match.teamAId;
+    match.teamAId = match.teamBId;
+    match.teamBId = tmpId;
+
+    const tmpScore = match.scoreA;
+    match.scoreA = match.scoreB;
+    match.scoreB = tmpScore;
+
+    if (Array.isArray(match.pointHistory)) {
+      match.pointHistory = match.pointHistory.map((item) => ({
+        ...item,
+        side: item.side === 'A' ? 'B' : 'A'
+      }));
+    }
+
+    saveState();
+    render();
+    showToast('Lados do placar invertidos!');
+  }
+
+  let editingSide = null;
+
+  /**
+   * Renderiza a lista de jogadores no modal de edição da equipe em quadra.
+   */
+  function renderEditPlayersModal() {
+    const state = getState();
+    const match = state.currentMatch;
+    if (!match || !editingSide) return;
+
+    const teamId = editingSide === 'A' ? match.teamAId : match.teamBId;
+    const team = state.teams.find((t) => t.id === teamId);
+    if (!team) return;
+
+    document.getElementById('editPlayersBadge').textContent = editingSide === 'A' ? 'EQUIPE A' : 'EQUIPE B';
+    document.getElementById('editPlayersTitle').textContent = `Editar: ${team.name}`;
+
+    const listEl = document.getElementById('editPlayersCurrentList');
+    listEl.innerHTML = '';
+
+    if (team.playerIds.length === 0) {
+      listEl.innerHTML = '<div class="muted">Nenhum jogador nesta equipe.</div>';
+    } else {
+      team.playerIds.forEach((pid) => {
+        const ath = state.athletes.find((a) => a.id === pid);
+        const row = document.createElement('div');
+        row.className = 'edit-player-row';
+
+        const nameSpan = document.createElement('strong');
+        nameSpan.textContent = ath ? ath.name : 'Atleta';
+
+        const btnRem = document.createElement('button');
+        btnRem.type = 'button';
+        btnRem.className = 'btn btn-xs btn-outline-danger';
+        btnRem.textContent = 'Remover';
+        btnRem.addEventListener('click', () => {
+          team.playerIds = team.playerIds.filter((id) => id !== pid);
+          const uncheckEl = document.getElementById('chkUnselectRemoved');
+          if (uncheckEl && uncheckEl.checked && ath) {
+            ath.selectedToday = false;
+          }
+          saveState();
+          if (App.Tournament && App.Tournament.refreshShuffledQueue) {
+            App.Tournament.refreshShuffledQueue();
+          }
+          if (App.Athletes) App.Athletes.render();
+          if (App.Teams) {
+            App.Teams.renderTeams();
+            App.Teams.renderSetupSummary();
+          }
+          render();
+          renderEditPlayersModal();
+          showToast(`${ath ? ath.name : 'Jogador'} removido da equipe.`);
+        });
+
+        row.append(nameSpan, btnRem);
+        listEl.appendChild(row);
+      });
+    }
+
+    const selectEl = document.getElementById('selectAddPlayerToTeam');
+    if (selectEl) {
+      const currentIds = new Set(team.playerIds);
+      const available = [...state.athletes]
+        .filter((a) => !currentIds.has(a.id))
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+      selectEl.innerHTML = '';
+      if (available.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Nenhum outro atleta cadastrado';
+        selectEl.appendChild(opt);
+      } else {
+        available.forEach((a) => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = a.selectedToday ? a.name : `${a.name} (fora de hoje)`;
+          selectEl.appendChild(opt);
+        });
+      }
+    }
+  }
+
+  function openEditPlayersModal(side) {
+    const state = getState();
+    if (!state.currentMatch) return;
+    editingSide = side;
+    renderEditPlayersModal();
+    const modal = document.getElementById('editPlayersModal');
+    if (modal) modal.hidden = false;
+  }
+
+  /**
    * Inicializa os eventos do placar.
    */
   function init() {
@@ -526,8 +660,44 @@ window.PlacarApp = window.PlacarApp || {};
     document.getElementById('btnTeamAMinus')?.addEventListener('click', () => removePoint('A', null));
     document.getElementById('btnTeamBPlus')?.addEventListener('click', () => addPoint('B', null));
     document.getElementById('btnTeamBMinus')?.addEventListener('click', () => removePoint('B', null));
+    document.getElementById('btnSwapSides')?.addEventListener('click', swapSides);
+    document.getElementById('btnEditTeamA')?.addEventListener('click', () => openEditPlayersModal('A'));
+    document.getElementById('btnEditTeamB')?.addEventListener('click', () => openEditPlayersModal('B'));
     document.getElementById('btnUndoPoint')?.addEventListener('click', undoLastPoint);
     document.getElementById('btnFinishMatch')?.addEventListener('click', finishMatch);
+
+    document.getElementById('btnCloseEditPlayers')?.addEventListener('click', () => {
+      document.getElementById('editPlayersModal').hidden = true;
+      editingSide = null;
+    });
+
+    document.getElementById('btnAddPlayerToTeam')?.addEventListener('click', () => {
+      const state = getState();
+      const match = state.currentMatch;
+      const selectEl = document.getElementById('selectAddPlayerToTeam');
+      const pid = selectEl?.value;
+      if (!match || !editingSide || !pid) return;
+
+      const teamId = editingSide === 'A' ? match.teamAId : match.teamBId;
+      const team = state.teams.find((t) => t.id === teamId);
+      const ath = state.athletes.find((a) => a.id === pid);
+      if (!team || !ath || team.playerIds.includes(pid)) return;
+
+      team.playerIds.push(pid);
+      ath.selectedToday = true;
+      saveState();
+      if (App.Tournament && App.Tournament.refreshShuffledQueue) {
+        App.Tournament.refreshShuffledQueue();
+      }
+      if (App.Athletes) App.Athletes.render();
+      if (App.Teams) {
+        App.Teams.renderTeams();
+        App.Teams.renderSetupSummary();
+      }
+      render();
+      renderEditPlayersModal();
+      showToast(`${ath.name} adicionado à equipe!`);
+    });
 
     const targetInput = document.getElementById('inputTargetPoints');
     const btnConfirmTarget = document.getElementById('btnConfirmTargetPoints');
@@ -613,6 +783,7 @@ window.PlacarApp = window.PlacarApp || {};
     document.getElementById('btnEnterFullscreen')?.addEventListener('click', openFullscreen);
     document.getElementById('btnFsExit')?.addEventListener('click', closeFullscreen);
     document.getElementById('btnFsRotate')?.addEventListener('click', toggleRotateFullscreen);
+    document.getElementById('btnFsSwap')?.addEventListener('click', swapSides);
     document.getElementById('btnFsUndo')?.addEventListener('click', undoLastPoint);
     document.getElementById('fsBtnTeamAPlus')?.addEventListener('click', () => addPoint('A', null));
     document.getElementById('fsBtnTeamAMinus')?.addEventListener('click', () => removePoint('A', null));
